@@ -59,6 +59,15 @@
   <select id="modelKind"><option value="glb">GLB (건조기 모델)</option><option value="box">박스</option></select>
   <label>GLB 주소</label><input id="glbUrl" value="./dryer.glb">
   <button id="loadBtn" class="gray">모델 다시 불러오기</button>
+  <hr><h2>④ 웹 조작 → ESP32 LED</h2>
+  <label>ESP32 기기 ID (변경 후 재연결)</label><input id="deviceId" value="e072a1e6e010" maxlength="12">
+  <label>모델 제어 모드</label><select id="controlMode"><option value="sensor">센서 따라가기</option><option value="manual">웹에서 직접 조작 (LED)</option></select>
+  <div id="manualControls" style="display:none"></div>
+  <div id="rgbPreview" role="status">회전각 RGB 계산값: (0, 0, 0)</div>
+  <div id="colorPresets"></div>
+  <button id="resetPose" class="gray">모델 원위치 (웹 조작 모드)</button>
+  <div id="ledState" role="status">LED: 클라우드 연결 및 보드 상태 대기</div>
+  <p style="font-size:12px">rx→빨강, ry→초록, rz→파랑. 각 축의 |회전각| 0~180°를 밝기 0~24로 변환합니다. 여러 축은 혼합색, 모두 0°면 소등. 색 테스트 버튼도 모델을 회전시킵니다. 멈추면 자동 소등하며, 위치(x/y/z)만 바꿔도 색은 바뀌지 않습니다.</p>
 </div>
 
 <div id="자세">자세<br><b>x</b> 0.00 <b>y</b> 0.00 <b>z</b> 0.00<br><b>rx</b> 0 <b>ry</b> 0 <b>rz</b> 0</div>
@@ -73,6 +82,7 @@
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.15.2/dist/mqtt.min.js"></script>
 <script type="module">
 import * as THREE from 'three';
+import { LEDRemote, poseToRGB } from './led-remote.mjs';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -113,7 +123,7 @@ $('loadBtn').addEventListener('click', 모델불러오기); 모델불러오기()
 /* 자세: 목표값을 받아 매 프레임 부드럽게 따라갑니다 */
 const 목표 = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 }, 현재 = { ...목표 };
 function 자세반영(d) {
-  for (const k of ['x', 'y', 'z', 'rx', 'ry', 'rz']) if (typeof d[k] === 'number') 목표[k] = d[k];
+  for (const k of ['x', 'y', 'z', 'rx', 'ry', 'rz']) if (typeof d[k] === 'number' && Number.isFinite(d[k])) 목표[k] = d[k];
   $('자세').innerHTML = `자세<br><b>x</b> ${목표.x.toFixed(2)} <b>y</b> ${목표.y.toFixed(2)} <b>z</b> ${목표.z.toFixed(2)}<br><b>rx</b> ${목표.rx.toFixed(0)} <b>ry</b> ${목표.ry.toFixed(0)} <b>rz</b> ${목표.rz.toFixed(0)}`;
 }
 renderer.setAnimationLoop(() => {
@@ -127,29 +137,101 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 
 /* MQTT 구독 */
 let client = null, 받은수 = 0;
+const led = new LEDRemote(() => client);
+let offTimer = null, colorTimer = null;
+function stopLED() { clearTimeout(offTimer); clearTimeout(colorTimer); led.send('off'); }
+function showRGB() {
+  const rgb = poseToRGB(목표);
+  $('rgbPreview').textContent = `회전각 RGB 계산값: (${rgb.join(', ')}) · 수신 확인은 아래 보드 상태 참고`;
+  $('rgbPreview').style.borderLeft = `12px solid rgb(${rgb.map(v => Math.round(v * 255 / 24)).join(',')})`;
+}
+function manualMove(d) {
+  if ($('controlMode').value !== 'manual') return;
+  자세반영(d);
+  showRGB();
+  clearTimeout(colorTimer);
+  if (!led.send('pulse', 목표)) {
+    // Preserve the final slider color even if it falls inside the 100ms limit.
+    colorTimer = setTimeout(() => led.send('pulse', 목표), 100);
+  }
+  clearTimeout(offTimer); offTimer = setTimeout(stopLED, 350);
+}
+for (const k of ['x','y','z','rx','ry','rz']) {
+  const label = document.createElement('label'); label.textContent = k;
+  const input = document.createElement('input'); input.type = 'range'; input.id = 'move-' + k;
+  input.min = k.length === 1 ? -2 : -180; input.max = k.length === 1 ? 2 : 180;
+  input.step = k.length === 1 ? .05 : 1; input.value = 0;
+  input.addEventListener('input', () => manualMove({[k]: Number(input.value)}));
+  $('manualControls').append(label, input);
+}
+for (const [name, pose] of [
+  ['빨강 (rx=180°)', {rx:180,ry:0,rz:0}],
+  ['초록 (ry=180°)', {rx:0,ry:180,rz:0}],
+  ['파랑 (rz=180°)', {rx:0,ry:0,rz:180}],
+  ['노랑 (rx=ry=180°)', {rx:180,ry:180,rz:0}],
+]) {
+  const button = document.createElement('button'); button.className = 'gray'; button.textContent = name;
+  button.addEventListener('click', () => {
+    manualMove(pose);
+    for (const k in 목표) $('move-' + k).value = 목표[k];
+  });
+  $('colorPresets').append(button);
+}
+$('controlMode').addEventListener('change', () => {
+  stopLED(); showRGB(); $('manualControls').style.display = $('controlMode').value === 'manual' ? 'block' : 'none';
+  for (const k in 목표) $('move-' + k).value = 목표[k];
+});
+$('resetPose').addEventListener('click', () => {
+  manualMove({x:0,y:0,z:0,rx:0,ry:0,rz:0});
+  for (const k in 목표) $('move-' + k).value = 목표[k];
+});
+addEventListener('pagehide', stopLED);
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopLED(); });
+$('cloudUrl').value = 'wss://k2f27fd8.ala.asia-southeast1.emqxsl.com:8084/mqtt';
+$('cloudUser').value = 'tkfk_mqtt';
 function 상태표시(t, cls) { $('connState').textContent = t; $('dot').className = 'dot ' + (cls || ''); }
 $('brokerKind').addEventListener('change', () => { $('cloudBox').style.display = $('brokerKind').value === 'cloud' ? 'block' : 'none'; });
 $('idInput').value = localStorage.getItem('khu_pcomp_id') || '';
 $('connBtn').addEventListener('click', () => {
-  const id = $('idInput').value.trim(); if (!id) { alert('ID를 입력하세요'); return; }
+  const id = $('idInput').value.trim(); if (!/^[a-z0-9]{1,12}$/i.test(id)) { alert('ID는 영문/숫자 1~12자로 입력하세요'); return; }
+  const device = $('deviceId').value.trim();
+  if (!/^[a-f0-9]{12}$/i.test(device)) { alert('ESP32 기기 ID를 확인하세요'); return; }
+  stopLED(); led.reset(device);
   localStorage.setItem('khu_pcomp_id', id);
   const cloud = $('brokerKind').value === 'cloud';
   const url = cloud ? $('cloudUrl').value.trim() : PUBLIC_BROKER;
-  const opts = { clientId: 'pose-twin-' + id + '-' + Math.random().toString(16).slice(2, 8), reconnectPeriod: 2000, connectTimeout: 8000, clean: true };
+  const opts = { clientId: 'pose-twin-' + id + '-' + Math.random().toString(16).slice(2, 8), reconnectPeriod: 2000, connectTimeout: 15000, clean: true, queueQoSZero: false };
   if (cloud) { opts.username = $('cloudUser').value.trim(); opts.password = $('cloudPass').value; }   // 클라우드 브로커는 계정이 필요합니다
   if (client) client.end(true);
   상태표시('연결 중…', ''); $('topic').textContent = 토픽(id);
   client = mqtt.connect(url, opts);
-  client.on('connect', () => { 상태표시('연결됨 ✔ (' + (cloud ? '클라우드' : '공개') + ')', 'on'); client.subscribe(토픽(id)); $('connBtn').style.display = 'none'; $('disconnBtn').style.display = 'block'; });
+  client.on('connect', () => {
+    led.reset(device);
+    상태표시('연결됨 ✔ (' + (cloud ? '클라우드' : '공개') + ')', 'on');
+    const topics = cloud ? [토픽(id), `esp32/${device}/status`] : [토픽(id)];
+    client.subscribe(topics, {qos: 0}, (err, granted) => {
+      if (err || granted.some(g => g.qos === 128)) 상태표시('구독 거부: EMQX ACL 확인', 'err');
+    });
+    $('ledState').textContent = cloud ? 'LED: 보드 상태 수신 대기' : 'LED는 클라우드 연결에서만 사용하세요';
+    $('deviceId').disabled = true; $('connBtn').style.display = 'none'; $('disconnBtn').style.display = 'block';
+  });
+  client.on('close', () => { led.reset(device); $('ledState').textContent = 'LED: 연결 끊김 (보드에서 자동 소등)'; });
   client.on('reconnect', () => 상태표시('재연결 중…', ''));
   client.on('error', e => 상태표시('오류: ' + e.message, 'err'));
   client.on('message', (topic, payload) => {
     let d; try { d = JSON.parse(payload.toString()); } catch (e) { $('payload').textContent = '(JSON 아님) ' + payload.toString(); return; }
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return;
+    if (topic === `esp32/${device}/status`) {
+      led.status(d);
+      $('ledState').textContent = led.boot ? `RGB 명령 준비됨 · 보드 처리 ${d.led.commands}회 · 마지막 수신 RGB (${d.led.last_rgb.join(', ')}) · 현재 RGB (${d.led.rgb.join(', ')}) (최대 15초마다 갱신)` : 'RGB LED: 보드 오프라인 또는 RGB 펌웨어 업데이트 필요';
+      return;
+    }
+    if (topic !== 토픽(id) || $('controlMode').value === 'manual') return;
     받은수++; $('count').textContent = 받은수; if (d.t) $('latency').textContent = (Date.now() - d.t) + ' ms';
     $('payload').textContent = payload.toString(); 자세반영(d);
   });
 });
-$('disconnBtn').addEventListener('click', () => { if (client) client.end(true); client = null; 상태표시('끊김', ''); $('connBtn').style.display = 'block'; $('disconnBtn').style.display = 'none'; });
+$('disconnBtn').addEventListener('click', () => { stopLED(); if (client) client.end(true); client = null; led.reset(); $('deviceId').disabled = false; 상태표시('끊김', ''); $('connBtn').style.display = 'block'; $('disconnBtn').style.display = 'none'; });
 </script>
 </body>
 </html>
