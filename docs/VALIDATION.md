@@ -1,6 +1,6 @@
 # DormDry 검증 결과
 
-## 프런트엔드 리디자인 1단계 (브랜치 `feat/ui-3state`, 미배포)
+## 프런트엔드 리디자인 1단계 (커밋 `45759f9`, 2026-11-30 배포)
 
 범위: `index.html`, `app/main.mjs`, `app/styles.css`, 신규 `app/display.mjs`·`app/room.mjs`, 브라우저 테스트, 문서.
 `state.mjs`·`real-source.mjs`·`simulation.mjs`·`app-config.json`·`gateway/`·`lab.html`·`led-remote.mjs`·`controller.html`·`dryer.glb`·`test-led.mjs`·`tests/state.test.mjs`는 수정하지 않았습니다.
@@ -43,14 +43,27 @@
 ### 미검증 / 다음 단계
 
 - 실제 휴대폰 기기(iOS Safari, Android Chrome)에서 확인하지 않았습니다. headless Chromium 모바일 크기로만 확인했습니다.
-- Pretendard 웹폰트(jsDelivr)는 테스트에서 차단하고 시스템 글꼴로 확인했습니다. 실제 글꼴 렌더링은 배포 후 확인이 필요합니다.
 - 3D 세탁실(GLB 4대 배치), 드럼 회전, 3D 지연 로딩은 2·3단계에서 진행합니다. 지금은 12.7MB GLB를 자동으로 불러옵니다.
 - 상태 변경 시각은 API에 필드가 없어 "서버 미제공"으로 표시합니다. 백엔드 합의 전입니다.
   `normalizeSnapshot`이 `changedAt`·`classifier`·`generatedAt`을 버리므로, 실제 데이터에서는 항상 "서버 미제공"·"검증 정보 미제공"입니다.
   선택 필드 검증, 검증 순서 변경, `generatedAt` 시계 보정은 합의 후에 구현합니다.
   지금은 미래 시각·신선도를 브라우저 시계로 판단하므로, 기기 시계가 틀리면 결과가 "확인 불가"로 기울 수 있습니다.
 - `dryer-1` = 5층 가장 왼쪽 건조기는 기획상 대응이며, 센서 설치 위치는 확인하지 않았습니다.
-- GitHub Pages 배포: **하지 않았습니다.** 승인 후 `main`에 병합하면 배포됩니다.
+- 판단 근거가 되는 장비 대응(`dryer-1` = 5층 가장 왼쪽)은 화면과 README에는 적지 않고 문서(API_PROPOSAL 9절, ARCHITECTURE)에만 둡니다(사용자 결정).
+
+### 병합 전 확인과 배포 (2026-11-30)
+
+- 병합 전: 최신 `origin/main`(`5e19ffa`)에 `feat/ui-3state`를 임시 작업 폴더에서 병합(커밋 없음)해 `npm test`(22)·`npm run test:gateway`(6)·`npm run test:browser`(7) 통과.
+  보존 대상 16개 파일(`lab.html`, RGB 모듈, `gateway/`, `app/state.mjs`, `dryer.glb` 등)의 git blob이 `main`과 동일.
+- 사용자 승인 후 `main`을 `45759f9`로 fast-forward 병합, 같은 세 가지 테스트 재통과 후 push.
+- GitHub Pages 빌드 `built 45759f9`. 공개 URL의 `index.html`, `lab.html`, `app/*.mjs`, `app/styles.css`, `app-config.json`, `led-remote.mjs`, `controller.html`, `dryer.glb` 14개 파일이 HTTP 200이고 로컬 `main`과 바이트 동일.
+- 공개 URL 브라우저 확인(headless Chromium, 390×844, 네트워크 사용):
+  - 확인 불가 / NOT CONNECTED 표시, "사용 가능" 문구 없음, 가로 넘침 없음.
+  - Pretendard 글꼴 로드 확인, 실제 3D 캔버스 렌더링(대체 그림 숨김).
+  - 시뮬레이션 전환 시 SIMULATION 배지·상단 바·작동 중 표시.
+  - WebSocket 0건, GET 외 요청 0건, 페이지 오류 0건.
+  - `lab.html` 제어 UI 표시 확인. 브로커 연결 버튼은 누르지 않음.
+- 실제 휴대폰 기기 확인은 아직 하지 않았습니다.
 
 ---
 
