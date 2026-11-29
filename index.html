@@ -30,6 +30,26 @@
   </header>
 
   <main id="main" class="layout">
+    <section class="demo" aria-labelledby="demoTitle">
+      <div class="demo-head">
+        <h2 id="demoTitle">데이터 모드</h2>
+        <div class="mode-switch" role="group" aria-label="데이터 모드">
+          <button id="realMode" type="button" aria-pressed="true">실제 데이터</button>
+          <button id="demoMode" type="button" aria-pressed="false">시뮬레이션 체험</button>
+        </div>
+      </div>
+      <div id="demoControls" class="demo-controls" hidden>
+        <label for="scenario">체험할 상태</label>
+        <select id="scenario">
+          <option value="busy">작동 중</option>
+          <option value="available">작동 중 아님</option>
+          <option value="offline">신호 끊김 (확인 불가)</option>
+          <option value="cycle">12초마다 자동 전환</option>
+        </select>
+        <p>화면에만 적용되는 가상 상태예요. 실제 건조기나 ESP32에 명령을 보내지 않아요.</p>
+      </div>
+    </section>
+
     <section class="room" aria-labelledby="roomTitle">
       <h2 id="roomTitle" class="sr-only">세탁실 배치</h2>
       <div id="roomMap" class="room-stage" data-state="unknown" role="img"
@@ -37,6 +57,7 @@
       <p class="room-caption"><span>LAUNDRY ROOM · 5F</span><span>세탁기 위 건조기 · 왼쪽 1대만 모니터링</span></p>
     </section>
 
+    <div class="side">
     <section id="statusCard" class="status-card" data-state="unknown" aria-labelledby="stateLabel">
       <p class="eyebrow">TARGET DRYER · 현재 상태</p>
       <p class="target-line"><span>가장 왼쪽 건조기</span><span id="sourceTag" class="source-tag">실제 데이터</span></p>
@@ -48,15 +69,7 @@
       <dl id="facts" class="facts"></dl>
       <p id="stateMessage" class="state-message">실제 센서 API가 아직 연결되지 않았어요. 상태를 추측해서 보여주지 않아요.</p>
     </section>
-
-    <section class="others" aria-labelledby="othersTitle">
-      <div class="section-head">
-        <h2 id="othersTitle">다른 건조기 3대</h2>
-        <span class="chip">모니터링 대상 외</span>
-      </div>
-      <p class="section-note">센서가 없어서 상태 정보를 표시하지 않아요. 세탁기 4대도 마찬가지예요.</p>
-      <ul id="otherDryers" class="other-list"></ul>
-    </section>
+    </div>
 
     <section class="twin-panel" aria-labelledby="twinTitle">
       <div class="section-head">
@@ -88,24 +101,6 @@
         <p>공개 앱에는 MQTT 로그인 정보나 명령 발행 기능이 없어요. 진동으로 작동 여부를 판별하는 기능은 실측 검증 전이라, 판단할 수 없을 때는 확인 불가로 표시해요.</p>
         <p>상태 변경 시각은 서버가 제공할 때만 표시하고 추정하지 않아요. 현재 상태 경과는 기기 시계 차이 때문에 근사값(약)으로 보여드려요.</p>
       </details>
-    </section>
-
-    <section class="demo" aria-labelledby="demoTitle">
-      <h2 id="demoTitle">데이터 모드</h2>
-      <div class="mode-switch" role="group" aria-label="데이터 모드">
-        <button id="realMode" type="button" aria-pressed="true">실제 데이터</button>
-        <button id="demoMode" type="button" aria-pressed="false">시뮬레이션 체험</button>
-      </div>
-      <div id="demoControls" class="demo-controls" hidden>
-        <label for="scenario">체험할 상태</label>
-        <select id="scenario">
-          <option value="busy">작동 중</option>
-          <option value="available">작동 중 아님</option>
-          <option value="offline">신호 끊김 (확인 불가)</option>
-          <option value="cycle">12초마다 자동 전환</option>
-        </select>
-        <p>화면에만 적용되는 가상 상태예요. 실제 건조기나 ESP32에 명령을 보내지 않아요.</p>
-      </div>
     </section>
   </main>
 

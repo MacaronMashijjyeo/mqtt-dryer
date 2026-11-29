@@ -2,7 +2,7 @@ import {emptyMachines, expireMachines, safeSnapshotURL} from './state.mjs';
 import {simulationSnapshot} from './simulation.mjs';
 import {RealSource} from './real-source.mjs';
 import {describeTarget, displayKey} from './display.mjs';
-import {ROOM, COLUMNS, UNMONITORED_DRYERS} from './room.mjs';
+import {ROOM, COLUMNS} from './room.mjs';
 
 const $ = id => document.getElementById(id);
 const setText = (element, value) => { if (element.textContent !== value) element.textContent = value; };
@@ -47,17 +47,6 @@ function buildRoom() {
     washer.innerHTML = '<span class="panel"></span><span class="door"></span>';
     stack.append(dryer, washer);
     map.append(stack);
-  }
-  const list = $('otherDryers');
-  for (const column of UNMONITORED_DRYERS) {
-    const item = document.createElement('li');
-    const name = document.createElement('span');
-    name.textContent = `${column.position} 건조기`;
-    const note = document.createElement('span');
-    note.className = 'other-state';
-    note.textContent = '상태 정보 없음';
-    item.append(name, note);
-    list.append(item);
   }
 }
 

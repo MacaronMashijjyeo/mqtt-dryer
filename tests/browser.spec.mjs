@@ -32,8 +32,8 @@ test('mobile public app: target-centred layout, honest default, explicit simulat
   await expect(page.locator('#roomMap .dryer.target')).toHaveCount(1);
   await expect(page.locator('#roomMap .stack').first().locator('.dryer.target')).toHaveCount(1);
   await expect(page.locator('#roomMap .off-label')).toHaveCount(3);
-  await expect(page.locator('#otherDryers li')).toHaveCount(3);
-  await expect(page.locator('#otherDryers')).not.toContainText(/작동|RUNNING/);
+  await expect(page.locator('#roomMap .off-label')).toHaveText(['대상 외','대상 외','대상 외']);
+  await expect(page.locator('#otherDryers')).toHaveCount(0);
   await expect(page.locator('#availableCount')).toHaveCount(0);
   await expect(page.locator('#modelNote')).toContainText('기본 건조기');
   expect(await page.locator('body').innerText()).not.toMatch(FORBIDDEN);
@@ -87,8 +87,8 @@ test('real API read-only data, target only, stale handling, mode isolation and n
   // No changedAt in the current contract: the start time is not invented.
   await expect(page.locator('#facts')).toContainText('서버 미제공');
   // Data for unmonitored IDs is never shown as another dryer's state.
-  await expect(page.locator('#otherDryers')).not.toContainText(/작동|확인 불가|RUNNING/);
-  await expect(page.locator('#otherDryers .other-state')).toHaveText(['상태 정보 없음','상태 정보 없음','상태 정보 없음']);
+  // Unmonitored dryers keep only their "대상 외" label; no state is drawn on them.
+  expect(await page.locator('#roomMap .dryer:not(.target)').allInnerTexts()).toEqual(['대상 외','대상 외','대상 외']);
   // Only the target dryer may show the running drum effect.
   expect(await page.locator('#roomMap .dryer:not(.target) .drum').evaluateAll(els=>els.map(e=>getComputedStyle(e).opacity))).toEqual(['0','0','0']);
   await expect(page.locator('#roomMap .dryer.target .drum')).toHaveCSS('opacity','1');
@@ -146,6 +146,27 @@ test('late real response never overwrites simulation state',async({page})=>{
   await page.waitForTimeout(1500);
   await expect(page.locator('#stateLabel')).toHaveText('작동 중');
   await expect(page.locator('#sourceBadgeText')).toHaveText('SIMULATION');
+});
+
+test('layout: data mode first on mobile; desktop left column has no gap under the room map',async({page})=>{
+  await appWithout3D(page);
+  const tops=async()=>{const r={};for(const [k,s] of Object.entries({demo:'.demo',room:'.room',status:'#statusCard',twin:'.twin-panel',guide:'.guide'})) r[k]=await page.locator(s).boundingBox();return r;};
+  await page.goto('/');
+  let b=await tops();
+  const order=Object.entries(b).sort((x,y)=>x[1].y-y[1].y).map(([k])=>k);
+  expect(order).toEqual(['demo','room','status','twin','guide']);
+  expect(await noOverflow(page)).toBe(true);
+  await page.setViewportSize({width:1280,height:900});
+  b=await tops();
+  // Left column: data mode (top-left) -> room -> 3D twin -> guide, each 20px apart.
+  for(const k of ['room','twin','guide']) expect(Math.round(b[k].x)).toBe(Math.round(b.demo.x));
+  expect(Math.round(b.demo.y)).toBe(Math.round(b.status.y));
+  expect(b.room.y-(b.demo.y+b.demo.height)).toBeLessThanOrEqual(24);
+  expect(b.twin.y-(b.room.y+b.room.height)).toBeLessThanOrEqual(24);
+  // Right column: the status card.
+  expect(b.status.x).toBeGreaterThan(b.demo.x+b.demo.width);
+  expect(await noOverflow(page)).toBe(true);
+  await page.screenshot({path:'test-results/dormdry-desktop.png',fullPage:true});
 });
 
 const threeStub=`

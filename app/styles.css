@@ -70,6 +70,7 @@ button, a, select, summary { -webkit-tap-highlight-color: transparent; }
 /* ---------- layout ---------- */
 .shell { max-width: 1040px; margin: 0 auto; padding: 0 16px; padding-bottom: env(safe-area-inset-bottom); }
 .layout { display: grid; gap: 16px; }
+.side { display: grid; gap: 16px; min-width: 0; }
 
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 4px 18px; }
 .brand { font-size: 26px; font-weight: 800; letter-spacing: -.5px; color: var(--brand); text-decoration: none; }
@@ -91,8 +92,6 @@ button, a, select, summary { -webkit-tap-highlight-color: transparent; }
 .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 1.6px; color: var(--subtle); }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .section-head h2, .guide h2, .demo h2 { font-size: 17px; font-weight: 700; letter-spacing: -.3px; }
-.section-note { margin-top: 6px; font-size: 13px; color: var(--muted); }
-.chip { flex-shrink: 0; padding: 4px 10px; border-radius: 999px; background: var(--idle-soft); color: var(--idle-ink); font-size: 12px; font-weight: 600; }
 
 /* state colour helpers shared by every [data-state] block */
 [data-state="running"] { --state: var(--run); --state-title: var(--run); --state-ink: var(--run-ink); --state-soft: var(--run-soft); --state-soft-ink: var(--run-soft-ink); }
@@ -166,11 +165,8 @@ button, a, select, summary { -webkit-tap-highlight-color: transparent; }
 
 .state-message { margin-top: 18px; padding: 16px 18px; border-radius: 16px; background: var(--state-soft); color: var(--state-soft-ink); font-size: 15px; line-height: 1.6; }
 
-/* ---------- other dryers ---------- */
-.others, .twin-panel, .guide, .demo { padding: 20px; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
-.other-list { margin-top: 12px; }
-.other-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-top: 1px solid var(--line); font-size: 14px; }
-.other-state { color: var(--subtle); font-size: 13px; }
+/* ---------- shared card ---------- */
+.twin-panel, .guide, .demo { padding: 20px; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
 
 /* ---------- 3D twin ---------- */
 .mini-state { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--state-soft); color: var(--state-soft-ink); font-size: 12px; font-weight: 700; white-space: nowrap; }
@@ -198,9 +194,12 @@ button, a, select, summary { -webkit-tap-highlight-color: transparent; }
 .guide summary { cursor: pointer; font-size: 14px; font-weight: 600; }
 .guide details p { margin-top: 8px; }
 
-/* ---------- data mode ---------- */
-.mode-switch { display: flex; gap: 4px; margin-top: 12px; padding: 4px; border-radius: 14px; background: var(--bg); }
-.mode-switch button { flex: 1; padding: 12px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; }
+/* ---------- data mode (first on every screen size) ---------- */
+.demo { padding: 14px 16px; }
+.demo-head { display: grid; gap: 10px; }
+.demo h2 { font-size: 15px; }
+.mode-switch { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--bg); }
+.mode-switch button { flex: 1; padding: 10px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; }
 .mode-switch button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(22, 24, 29, .08); }
 .demo-controls { margin-top: 14px; padding: 16px; border: 1.5px dashed var(--brand); border-radius: 16px; background: var(--brand-soft); }
 .demo-controls label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 700; color: var(--brand); }
@@ -227,14 +226,23 @@ footer span { font-size: 12px; color: var(--muted); }
 /* ---------- larger screens ---------- */
 @media (min-width: 900px) {
   .shell { padding: 0 32px; }
+  /* Left: data mode, room, 3D twin, guide. Right: status card.
+     The right column spans a trailing 1fr row, so its height never stretches
+     the left column's rows (no blank gap under the room map). */
   .layout {
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    grid-template-areas: "room status" "twin others" "twin guide" "twin demo";
+    grid-template-rows: auto auto auto auto 1fr;
     align-items: start; gap: 20px;
   }
-  .room { grid-area: room; } .status-card { grid-area: status; } .others { grid-area: others; }
-  .twin-panel { grid-area: twin; } .guide { grid-area: guide; } .demo { grid-area: demo; }
-  .viewer { height: 420px; }
+  .demo { grid-column: 1; grid-row: 1; padding: 14px 18px; }
+  .room { grid-column: 1; grid-row: 2; }
+  .twin-panel { grid-column: 1; grid-row: 3; }
+  .guide { grid-column: 1; grid-row: 4; }
+  /* The status card stays in view while the left column scrolls. */
+  .side { grid-column: 2; grid-row: 1 / 6; gap: 20px; position: sticky; top: 20px; }
+  [data-mode="simulation"] .side { top: 72px; }
+  .demo-head { grid-template-columns: auto minmax(0, 340px); align-items: center; justify-content: space-between; gap: 16px; }
+  .viewer { height: 380px; }
 }
 
 @media (max-width: 360px) {
