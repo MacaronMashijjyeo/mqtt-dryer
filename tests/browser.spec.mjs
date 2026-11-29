@@ -3,56 +3,133 @@ import {test, expect} from '@playwright/test';
 async function appWithout3D(page) {
   await page.route('**/viewer.mjs',route=>route.abort());
   await page.route('https://fonts.googleapis.com/**',route=>route.abort());
+  await page.route('https://cdn.jsdelivr.net/gh/orioncactus/**',route=>route.abort());
 }
-test('mobile public app: default actual unknown, explicit simulation, no MQTT or writes',async({page})=>{
+const realApi=async(page,machines,status=200)=>{
+  await page.route('**/app-config.json',route=>route.fulfill({json:{schema:1,snapshotUrl:'https://status.example/api/status'}}));
+  await page.route('https://status.example/api/status',route=>status===200
+    ?route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{schema:1,source:'real',machines:machines()}})
+    :route.fulfill({status,headers:{'Access-Control-Allow-Origin':'*'},body:'unavailable'}));
+};
+const ago=ms=>new Date(Date.now()-ms).toISOString();
+// Words that would claim the dryer is free. "Not running" must never read as "available".
+const FORBIDDEN=/사용 가능|이용 가능|비어 있어|B1|장비 3대/;
+const noOverflow=page=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+
+test('mobile public app: target-centred layout, honest default, explicit simulation, no MQTT or writes',async({page})=>{
   const writes=[];
   page.on('websocket',ws=>writes.push(ws.url()));
   await appWithout3D(page);
   await page.goto('/');
   await expect(page).toHaveTitle(/DormDry/);
-  await expect(page.locator('#sourceTitle')).toHaveText('실제 데이터 · 미연결');
-  await expect(page.locator('#availableCount')).toHaveText('0');
-  await expect(page.locator('.machine-card')).toHaveCount(3);
+  await expect(page.locator('.place')).toHaveText('기숙사 5층 세탁실');
+  await expect(page.locator('#sourceBadgeText')).toHaveText('NOT CONNECTED');
+  await expect(page.locator('#stateLabel')).toHaveText('확인 불가');
+  await expect(page.locator('#statusCard')).toHaveAttribute('data-state','unknown');
+  await expect(page.locator('#facts')).toContainText('API 미연결');
+  // Room: four washer+dryer stacks, exactly one monitored dryer, three marked out of scope.
+  await expect(page.locator('#roomMap .stack')).toHaveCount(4);
+  await expect(page.locator('#roomMap .dryer.target')).toHaveCount(1);
+  await expect(page.locator('#roomMap .stack').first().locator('.dryer.target')).toHaveCount(1);
+  await expect(page.locator('#roomMap .off-label')).toHaveCount(3);
+  await expect(page.locator('#otherDryers li')).toHaveCount(3);
+  await expect(page.locator('#otherDryers')).not.toContainText(/작동|RUNNING/);
+  await expect(page.locator('#availableCount')).toHaveCount(0);
   await expect(page.locator('#modelNote')).toContainText('기본 건조기');
+  expect(await page.locator('body').innerText()).not.toMatch(FORBIDDEN);
+
   await page.getByRole('button',{name:'시뮬레이션 체험',exact:true}).click();
-  await expect(page.locator('#sourceTitle')).toContainText('실제 장비 데이터 아님');
-  await expect(page.locator('#availableCount')).toHaveText('1');
-  await page.locator('#scenario').selectOption('busy');
-  await expect(page.locator('#availableCount')).toHaveText('0');
-  await expect(page.locator('.machine-card .running')).toHaveCount(3);
-  await page.locator('[data-machine="dryer-2"]').click();
-  await expect(page.locator('#twinTitle')).toContainText('건조기 2');
-  await page.getByRole('button',{name:'실제 데이터',exact:true}).click();
-  await expect(page.locator('#availableCount')).toHaveText('0');
-  await expect(page.locator('.machine-card .unknown')).toHaveCount(3);
+  await expect(page.locator('#simBar')).toBeVisible();
+  await expect(page.locator('#sourceBadgeText')).toHaveText('SIMULATION');
+  await expect(page.locator('#sourceTag')).toHaveText('시뮬레이션');
+  await expect(page.locator('#stateLabel')).toHaveText('작동 중');
+  await expect(page.locator('#facts')).toContainText('(가상)');
+  await expect(page.locator('#facts')).toContainText('가상 데이터');
+  for(const [scenario,label] of [['available','작동 중 아님'],['offline','확인 불가'],['busy','작동 중'],['cycle','작동 중']]){
+    await page.locator('#scenario').selectOption(scenario);
+    await expect(page.locator('#stateLabel')).toHaveText(label);
+    expect(await page.locator('body').innerText()).not.toMatch(FORBIDDEN);
+  }
+  await page.locator('#scenario').selectOption('available');
+  await expect(page.locator('#stateMessage')).toContainText('빨래가 남아 있을 수');
+  await expect(page.locator('#roomMap')).toHaveAttribute('data-state','not-running');
+
+  await page.locator('#exitDemo').click();
+  await expect(page.locator('#simBar')).toBeHidden();
+  await expect(page.locator('#stateLabel')).toHaveText('확인 불가');
+  await expect(page.locator('#sourceBadgeText')).toHaveText('NOT CONNECTED');
+  await expect(page.locator('#facts')).not.toContainText('가상');
   expect(writes).toEqual([]);
   expect(await page.locator('input[type=password]').count()).toBe(0);
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  expect(await noOverflow(page)).toBe(true);
   await page.screenshot({path:'test-results/dormdry-mobile.png',fullPage:true});
+  await page.setViewportSize({width:360,height:780});
+  expect(await noOverflow(page)).toBe(true);
 });
 
-test('real API read-only data, stale handling, mode isolation and no silent simulation fallback',async({page})=>{
+test('real API read-only data, target only, stale handling, mode isolation and no silent simulation fallback',async({page})=>{
   await appWithout3D(page);
   let calls=0;
   await page.route('**/app-config.json',route=>route.fulfill({json:{schema:1,snapshotUrl:'https://status.example/api/status'}}));
   await page.route('https://status.example/api/status',route=>{
     calls++; expect(route.request().method()).toBe('GET');
     return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{schema:1,source:'real',machines:[
-      {id:'dryer-1',state:'running',observedAt:new Date().toISOString()},
-      {id:'dryer-2',state:'available',observedAt:new Date(Date.now()-60000).toISOString()},
+      {id:'dryer-1',state:'running',observedAt:ago(0)},
+      {id:'dryer-2',state:'available',observedAt:ago(60000)},
+      {id:'dryer-3',state:'running',observedAt:ago(0)},
     ]}});
   });
   await page.goto('/');
-  await expect(page.locator('#sourceTitle')).toContainText('API 관측');
-  await expect(page.locator('[data-machine="dryer-1"] .state-pill')).toHaveText('사용 중');
-  await expect(page.locator('[data-machine="dryer-2"] .state-pill')).toHaveText('연결 끊김');
-  await expect(page.locator('#availableCount')).toHaveText('0');
+  await expect(page.locator('#stateLabel')).toHaveText('작동 중');
+  await expect(page.locator('#sourceBadgeText')).toHaveText('LIVE');
+  await expect(page.locator('#sourceTag')).toHaveText('실제 데이터');
+  await expect(page.locator('#facts')).toContainText('실시간');
+  // No changedAt in the current contract: the start time is not invented.
+  await expect(page.locator('#facts')).toContainText('서버 미제공');
+  // Data for unmonitored IDs is never shown as another dryer's state.
+  await expect(page.locator('#otherDryers')).not.toContainText(/작동|확인 불가|RUNNING/);
+  await expect(page.locator('#otherDryers .other-state')).toHaveText(['상태 정보 없음','상태 정보 없음','상태 정보 없음']);
+  // Only the target dryer may show the running drum effect.
+  expect(await page.locator('#roomMap .dryer:not(.target) .drum').evaluateAll(els=>els.map(e=>getComputedStyle(e).opacity))).toEqual(['0','0','0']);
+  await expect(page.locator('#roomMap .dryer.target .drum')).toHaveCSS('opacity','1');
   await page.locator('#demoMode').click(); const previous=calls;
   await page.waitForTimeout(5500); expect(calls).toBe(previous);
   await page.route('https://status.example/api/status',route=>route.fulfill({status:503,headers:{'Access-Control-Allow-Origin':'*'},body:'unavailable'}));
   await page.locator('#realMode').click();
-  await expect(page.locator('#sourceDetail')).toContainText('가상 데이터로 대체하지 않습니다');
-  await expect(page.locator('.machine-card .unknown')).toHaveCount(3);
+  await expect(page.locator('#stateLabel')).toHaveText('확인 불가');
+  await expect(page.locator('#sourceBadgeText')).toHaveText('SERVER ERROR');
+  await expect(page.locator('#stateMessage')).toContainText('상태 서버에 연결할 수 없어요');
+  await expect(page.locator('#sourceTag')).toHaveText('실제 데이터');
+  await expect(page.locator('#facts')).not.toContainText('가상');
+  await page.screenshot({path:'test-results/dormdry-server-error.png',fullPage:true});
+});
+
+test('stale real observation is signal lost; fresh not-running never reads as available',async({page})=>{
+  await appWithout3D(page);
+  let state='running', age=60000;
+  await realApi(page,()=>[{id:'dryer-1',state,observedAt:ago(age)}]);
+  await page.goto('/');
+  await expect(page.locator('#sourceBadgeText')).toHaveText('SIGNAL LOST');
+  await expect(page.locator('#stateLabel')).toHaveText('확인 불가');
+  await expect(page.locator('#facts')).toContainText('1분 전');
+  await expect(page.locator('#facts')).toContainText('끊김');
+  state='available'; age=0;
+  await expect(page.locator('#stateLabel')).toHaveText('작동 중 아님',{timeout:8000});
+  await expect(page.locator('#statusCard')).toHaveAttribute('data-state','not-running');
+  await expect(page.locator('#stateMessage')).toContainText('빨래가 남아 있을 수');
+  expect(await page.locator('body').innerText()).not.toMatch(FORBIDDEN);
+  // The NOT RUNNING state colour is grey, not green.
+  const dot=await page.locator('#statusCard .state-dot').evaluate(e=>getComputedStyle(e).backgroundColor);
+  expect(dot).toBe('rgb(138, 144, 153)');
+});
+
+test('missing configuration stays unknown and explains why',async({page})=>{
+  await appWithout3D(page);
+  await page.route('**/app-config.json',route=>route.fulfill({status:404,body:'missing'}));
+  await page.goto('/');
+  await expect(page.locator('#stateLabel')).toHaveText('확인 불가');
+  await expect(page.locator('#sourceBadgeText')).toHaveText('NOT CONNECTED');
+  await expect(page.locator('#dataExplanation')).toContainText('설정 파일을 불러오지 못했어요');
 });
 
 test('late real response never overwrites simulation state',async({page})=>{
@@ -66,8 +143,9 @@ test('late real response never overwrites simulation state',async({page})=>{
   await page.goto('/');
   await expect.poll(()=>Boolean(release)).toBe(true);
   await page.locator('#demoMode').click();await page.locator('#scenario').selectOption('busy');release();
-  await expect(page.locator('.machine-card .running')).toHaveCount(3);
-  await expect(page.locator('#sourceTitle')).toContainText('시뮬레이션');
+  await page.waitForTimeout(1500);
+  await expect(page.locator('#stateLabel')).toHaveText('작동 중');
+  await expect(page.locator('#sourceBadgeText')).toHaveText('SIMULATION');
 });
 
 const threeStub=`

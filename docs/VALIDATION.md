@@ -1,12 +1,68 @@
-# DormDry 분리 검증 결과
+# DormDry 검증 결과
 
-## 범위
+## 프런트엔드 리디자인 1단계 (브랜치 `feat/ui-3state`, 미배포)
+
+범위: `index.html`, `app/main.mjs`, `app/styles.css`, 신규 `app/display.mjs`·`app/room.mjs`, 브라우저 테스트, 문서.
+`state.mjs`·`real-source.mjs`·`simulation.mjs`·`app-config.json`·`gateway/`·`lab.html`·`led-remote.mjs`·`controller.html`·`dryer.glb`·`test-led.mjs`·`tests/state.test.mjs`는 수정하지 않았습니다.
+하드웨어·MQTT 브로커에는 접근하지 않았습니다.
+
+### 변경 내용
+
+- 잘못된 정보 수정: B1 → 5층 세탁실, 장비 3대 → 대상 건조기 1대 + 대상 외 건조기 3대, 사용 가능 대수 표시 삭제.
+- 상태 3종(작동 중 / 작동 중 아님 / 확인 불가) 표시. 작동 중 아님은 회색, 초록색 없음, "사용 가능" 문구 없음.
+- 마지막 수신(상대 시각), 상태 변경 시각(서버 미제공 시 그대로 표시), 데이터 신뢰도, 확인 불가 이유.
+- 5층 세탁실 2D 배치도(세탁기 4 + 건조기 4, 왼쪽 위 대상 강조), 제안서 디자인(남색 브랜드, Pretendard, 상태 색).
+- 시뮬레이션: 상단 고정 바, SIMULATION 배지, 상태 카드·세탁실·3D의 가상 표시, 가상 시각에 "(가상)" 표기.
+- API 확장 제안 문서: [API_PROPOSAL.md](API_PROPOSAL.md) v3 (미합의, 백엔드 미변경).
+  백엔드 피드백 반영: 시각 칸 이름을 "상태 변경 시각 / 현재 상태 경과"로 변경, 필드 없음("서버 미제공")과 잘못된 값("확인 불가") 구분,
+  시간대 없는 날짜·미래 시각·`observedAt`보다 늦은 값 거부, 실제 경과 시간은 "약"으로 표시.
+  v3: `offline`·`unknown`에서는 `changedAt`이 와도 시각 칸을 표시하지 않음, `classifier`를 검증 정보 미제공 / 검증 전 / 검증 완료 표기 / 확인 불가로 구분,
+  검증 순서(형식 → 근사 서버 시각 → 신선도·미래 시각) 명시, 현재 구현 상태를 코드로 확인해 명세 8절에 기록.
+
+### 실행한 검증 (2026-11-30, 로컬)
+
+- `npm test`: 기존 RGB 테스트 + Node 테스트 22개 통과 (기존 `state.test.mjs` 9개는 그대로, 신규 `display.test.mjs` 13개).
+- `npm run test:gateway`: Python 6개 통과 (gateway 코드 변경 없음).
+- `npm run test:browser`: Playwright 7개 통과 (390×844).
+  - 기본 미연결 → 확인 불가 / NOT CONNECTED, 세탁실 4열·대상 1대·대상 외 3대.
+  - 시뮬레이션 네 가지 시나리오, 모든 화면에서 "사용 가능"·B1·장비 3대 문구 없음.
+  - 실제 API: 작동 중 + LIVE, `dryer-2`·`dryer-3` 데이터를 보내도 화면에는 "상태 정보 없음"만 표시, 시뮬레이션 중 polling 중지,
+    503 → 확인 불가 / SERVER ERROR, 가상 데이터로 대체하지 않음.
+  - 60초 지난 관측 → 확인 불가 / SIGNAL LOST, 새 관측 → 작동 중 아님(회색 점 확인).
+  - 설정 파일 404 → 확인 불가와 설명 문구.
+  - 늦은 실제 응답이 시뮬레이션을 덮어쓰지 않음.
+  - 실습 회귀 테스트는 **수정 없이** 통과. 실제 Three.js/WebGL로 `dryer.glb` 렌더링 확인.
+  - 360px 폭에서도 가로 넘침 없음. WebSocket 0건, 비밀번호 입력 없음.
+- 보존 확인: `lab.html`이 기준 `7c5e922:index.html`과 바이트 동일. `led-remote.mjs`·`controller.html`·`dryer.glb`·`test-led.mjs` 동일.
+- 공개 앱 소스 검사: MQTT 연결·발행·계정·토큰 코드 없음.
+- 브라우저는 캐시된 Chromium headless shell 1248을 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`로 지정해 실행했습니다.
+  Playwright 1.65.1 기본 빌드(1255)는 이 컴퓨터에 설치되어 있지 않습니다.
+- 스크린샷: `images/dormdry-real-unconfigured.png`, `images/dormdry-simulation.png`,
+  `images/dormdry-real-not-running.png`(모의 API), `images/dormdry-signal-lost.png`(모의 API).
+
+### 미검증 / 다음 단계
+
+- 실제 휴대폰 기기(iOS Safari, Android Chrome)에서 확인하지 않았습니다. headless Chromium 모바일 크기로만 확인했습니다.
+- Pretendard 웹폰트(jsDelivr)는 테스트에서 차단하고 시스템 글꼴로 확인했습니다. 실제 글꼴 렌더링은 배포 후 확인이 필요합니다.
+- 3D 세탁실(GLB 4대 배치), 드럼 회전, 3D 지연 로딩은 2·3단계에서 진행합니다. 지금은 12.7MB GLB를 자동으로 불러옵니다.
+- 상태 변경 시각은 API에 필드가 없어 "서버 미제공"으로 표시합니다. 백엔드 합의 전입니다.
+  `normalizeSnapshot`이 `changedAt`·`classifier`·`generatedAt`을 버리므로, 실제 데이터에서는 항상 "서버 미제공"·"검증 정보 미제공"입니다.
+  선택 필드 검증, 검증 순서 변경, `generatedAt` 시계 보정은 합의 후에 구현합니다.
+  지금은 미래 시각·신선도를 브라우저 시계로 판단하므로, 기기 시계가 틀리면 결과가 "확인 불가"로 기울 수 있습니다.
+- `dryer-1` = 5층 가장 왼쪽 건조기는 기획상 대응이며, 센서 설치 위치는 확인하지 않았습니다.
+- GitHub Pages 배포: **하지 않았습니다.** 승인 후 `main`에 병합하면 배포됩니다.
+
+---
+
+## 이전 작업: 실습·DormDry 분리
+
+### 범위
 
 이번 작업은 웹/호스트 코드와 GitHub Pages 배포만 대상으로 합니다.
 손상 의심 ESP32 전원 연결, USB/serial 도구, 펌웨어 업로드/복구, 실제 하드웨어 테스트를 수행하지 않았습니다.
 실제 EMQX에 애플리케이션 명령을 발행하는 테스트도 수행하지 않았습니다.
 
-## 보존 및 백업
+### 보존 및 백업
 
 - 기준 커밋: 7c5e92244125fa17a4a9cbcbfd1919d3d896d68f.
 - 백업 브랜치: backup/pre-dormdry-20261130.
@@ -14,9 +70,9 @@
 - 기존 led-remote.mjs/controller.html/dryer.glb/test-led.mjs도 바이트 동일.
 - 보드·기존 노트북 프로젝트 소스는 이번 작업에서 수정하지 않음.
 
-## 통과한 테스트
+### 통과한 테스트
 
-### 기존 RGB / 신규 상태 / 정적 보안
+#### 기존 RGB / 신규 상태 / 정적 보안
 
 `npm test`
 
@@ -26,7 +82,7 @@
   HTTPS URL 검증, credentials=omit GET, 실패 시 닫힌 처리,
   공개 앱의 MQTT client/로그인/발행 코드 부재.
 
-### gateway 호스트 테스트
+#### gateway 호스트 테스트
 
 `npm run test:gateway`
 
@@ -35,7 +91,7 @@
   RMS 특징 추출, 정제된 GET API/CORS 및 POST 거부.
 - 이 테스트는 로컬 HTTP 서버만 사용하며 실제 MQTT 연결을 하지 않음.
 
-### 모바일 브라우저 회귀 / 신규 기능 / 실제 3D
+#### 모바일 브라우저 회귀 / 신규 기능 / 실제 3D
 
 `npm run test:browser`
 
@@ -53,7 +109,7 @@
 - 브라우저 엔진 다운로드 지연으로 설치된 Chromium 캐시를
   PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH로 지정해 실행. 기본 재현법은 npx playwright install chromium.
 
-### 기존 ESP32 프로젝트의 호스트 회귀
+#### 기존 ESP32 프로젝트의 호스트 회귀
 
 원 프로젝트에서 아래 명령 수행 (모의 장치/호스트 전용):
 
@@ -61,7 +117,7 @@
 
 65개 통과. 실제 장비 테스트가 아니며 보드에는 접근하지 않음.
 
-## 배포 확인
+### 배포 확인
 
 구현 커밋 `9ac4860`의 main push 및 Pages built 이후 다음 항목을 외부 HTTP로 확인했고 `deployment-check.json`에 기록했습니다.
 호스트 Python 기본 CA 저장소의 인증서 오류는 검증을 끄지 않고 OS 신뢰 저장소를 사용하는 curl로 전환해 확인했습니다.
@@ -75,7 +131,7 @@
   WebSocket 0건, lab.html의 기존 제어 UI 표시 확인. 실습 브로커 연결 버튼은 누르지 않음.
 - 스크린샷: images/dormdry-real-unconfigured.png, images/dormdry-simulation.png (로컬 모바일 테스트 화면).
 
-## 미검증 / 후속 구성 필요
+### 미검증 / 후속 구성 필요
 
 - 실제 HTTPS 중계 서버 운영 배포, 계정/ACL 설정: 아직 하지 않음.
 - 실제 센서 스트림 → gateway → 공개 앱 전체 경로: 하드웨어 없이 모의 API로만 검증.
