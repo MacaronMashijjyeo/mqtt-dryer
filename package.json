@@ -1,0 +1,15 @@
+{
+  "name": "dormdry-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test-led.mjs && node --test tests/*.test.mjs",
+    "test:browser": "playwright test",
+    "test:gateway": "python3 -m unittest discover -s gateway -p 'test_*.py' -v"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "three": "^0.180.0"
+  }
+}
