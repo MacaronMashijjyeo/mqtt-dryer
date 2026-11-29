@@ -1,0 +1,15 @@
+{
+  "checkedUTC": "2026-11-29T20:21:31.068Z",
+  "app": {
+    "status": 200,
+    "title": "DormDry · 기숙사 건조 현황",
+    "banner": "시뮬레이션 · 실제 장비 데이터 아님",
+    "webSockets": 0
+  },
+  "lab": {
+    "title": "MQTT 자세 트윈 — 구독한 메시지로 3D 모델의 자세(위치·회전)를 바꾸기",
+    "controlModeVisible": true,
+    "connectedToBroker": false
+  },
+  "note": "No MQTT connection button clicked; no hardware access."
+}

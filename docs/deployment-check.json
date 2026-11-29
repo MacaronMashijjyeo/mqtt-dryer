@@ -1,0 +1,50 @@
+{
+  "implementationCommit": "9ac4860",
+  "checkedUTC": "2026-11-29T20:21:05.488906+00:00",
+  "transport": "curl with certificate verification enabled (OS trust store)",
+  "checks": [
+    {
+      "url": "https://macaronmashijjyeo.github.io/mqtt-dryer/",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "matchesLocal": true,
+      "sha256": "a8882754c60d910b7ee7ea638830ebd1234f9da28707aa3170187b069b9d5fbc"
+    },
+    {
+      "url": "https://macaronmashijjyeo.github.io/mqtt-dryer/lab.html",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "matchesLocal": true,
+      "sha256": "a886118db662ca95bb9f979c5f0db7b7f5e4c61c337a2d265fc6b921a54b2019"
+    },
+    {
+      "url": "https://macaronmashijjyeo.github.io/mqtt-dryer/app/main.mjs",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8",
+      "matchesLocal": true,
+      "sha256": "b74b7e9b667f96d61eb9393ec4c22d822c9d766c2adb7eb0f077a60d45b3a87b"
+    },
+    {
+      "url": "https://macaronmashijjyeo.github.io/mqtt-dryer/app-config.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "matchesLocal": true,
+      "sha256": "2b17b08539612ee41dd730f352d03aa693662bc763608fd7cf9b6031985747ff"
+    },
+    {
+      "url": "https://macaronmashijjyeo.github.io/mqtt-dryer/led-remote.mjs",
+      "status": 200,
+      "contentType": "text/javascript; charset=utf-8",
+      "matchesLocal": true,
+      "sha256": "ba440e1e517f066d87934fba97cb576bef09461b5e0ed24224247df0fc0fedd2"
+    },
+    {
+      "url": "https://macaronmashijjyeo.github.io/mqtt-dryer/dryer.glb",
+      "status": 200,
+      "contentType": "model/gltf-binary",
+      "matchesLocal": true,
+      "sha256": "f85b4346c35c129e625d068971d2b382a599fc263e91002d2e7f877e9197ff5a"
+    }
+  ],
+  "scope": "External HTTP checks only; no board connection or hardware testing."
+}

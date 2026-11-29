@@ -63,12 +63,17 @@
 
 ## 배포 확인
 
-main 브랜치 push 후 다음 항목을 외부 HTTP로 확인하고 별도 `deployment-check.json`에 기록합니다.
+구현 커밋 `9ac4860`의 main push 및 Pages built 이후 다음 항목을 외부 HTTP로 확인했고 `deployment-check.json`에 기록했습니다.
+호스트 Python 기본 CA 저장소의 인증서 오류는 검증을 끄지 않고 OS 신뢰 저장소를 사용하는 curl로 전환해 확인했습니다.
 
 - /mqtt-dryer/ 응답 200 및 DormDry HTML과 로컬 소스 일치.
 - /mqtt-dryer/lab.html 응답 200 및 원 실습 HTML과 일치.
 - app/main.mjs, app-config.json, led-remote.mjs, dryer.glb 응답 및 해시 일치.
 - JS 모듈의 JavaScript Content-Type 확인.
+- 모두 HTTP 200이며 로컬 소스/자산과 바이트 동일.
+- 실제 공개 URL 브라우저 확인(`public-browser-check.json`): DormDry 타이틀 및 명시적 시뮬레이션 전환 성공,
+  WebSocket 0건, lab.html의 기존 제어 UI 표시 확인. 실습 브로커 연결 버튼은 누르지 않음.
+- 스크린샷: images/dormdry-real-unconfigured.png, images/dormdry-simulation.png (로컬 모바일 테스트 화면).
 
 ## 미검증 / 후속 구성 필요
 
