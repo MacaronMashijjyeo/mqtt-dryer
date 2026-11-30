@@ -67,7 +67,7 @@
 
 ---
 
-## 2단계: 3D 세탁실 (브랜치 `feat/3d-laundry-room`, 2026-11-30 main 병합)
+## 2단계: 3D 세탁실 (커밋 `af5606c`, 2026-11-30 배포)
 
 - 3D 패널을 "3D 세탁실"로 변경: 세탁기 4대 위 건조기 4대, 대상(가장 왼쪽 위)만 실제 질감·상태 색·테두리·말풍선, 나머지 회색.
 - `dryer.glb` 1회 다운로드 후 복제. 원본 GLB는 수정하지 않음(정면 +z, 단일 메시 확인).
@@ -76,6 +76,10 @@
   대상 상태 연동(작동 중/작동 중 아님/확인 불가), 말풍선이 대상 쪽(왼쪽 절반)에 표시, WebSocket 0건, 페이지 오류 0건, 데이터 절약 모드 버튼.
 - `npm test` 22, `npm run test:gateway` 6, `npm run test:browser` 9 통과. 보존 대상 파일 변경 없음.
 - 미검증: 실제 휴대폰의 GPU 성능·발열, iOS Safari WebGL. 드럼 회전은 3단계.
+- 배포(2026-11-30): 사용자 승인 후 `main`을 `af5606c`로 fast-forward 병합, 세 가지 테스트 재통과 후 push.
+  GitHub Pages 빌드 `built af5606c`. 공개 URL의 `index.html`, `lab.html`, `app/*.mjs` 5개, `app/styles.css`, `app-config.json`, `dryer.glb`가 HTTP 200이고 로컬 `main`과 바이트 동일.
+- 공개 URL 브라우저 확인(headless Chromium, 390×844): 스크롤 전 GLB 요청 0건, 스크롤 후 1건, 3D 장면 준비·"대상 건조기" 말풍선 표시,
+  실제 모드 확인 불가 → 시뮬레이션 작동 중 연동, WebSocket 0건, GET 외 요청 0건, 페이지 오류 0건.
 
 ---
 
