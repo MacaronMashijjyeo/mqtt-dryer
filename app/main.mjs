@@ -67,7 +67,7 @@ function render() {
   setText($('sourceBadgeText'), view.badge.text);
   setText($('sourceBadgeLabel'), view.badge.label);
 
-  for (const element of [$('statusCard'), $('roomMap'), $('twinState')]) setData(element, 'state', view.key);
+  for (const element of [$('statusCard'), $('roomMap'), $('twinState'), $('viewer')]) setData(element, 'state', view.key);
   setText($('stateLabel'), view.label);
   setText($('stateEnglish'), view.english);
   setText($('stateMessage'), view.message);
@@ -92,7 +92,7 @@ function render() {
         + CLASSIFIER_TEXT[view.classifier]);
 
   $('viewer').dataset.running = String(view.key === 'running');
-  viewer?.setState(target?.state ?? 'unknown', demo);
+  viewer?.setState(view.key, demo);
 }
 
 function setSimulation(next) {
@@ -166,11 +166,36 @@ setInterval(() => {
 }, 1000);
 void poll();
 
-// The shared dryer.glb is visual only; a CDN/WebGL failure does not stop the status UI.
-import('./viewer.mjs').then(async module => {
-  viewer = await module.mountViewer($('viewer'));
-  $('modelFallback').hidden = true;
-  render();
-}).catch(() => { $('modelNote').textContent = '3D를 불러올 수 없어 기본 건조기 그림을 보여드려요.'; });
+// The 3D laundry room is visual only and loads after the status UI: when the
+// panel is about to scroll into view, or on request in data-saver mode.
+// A CDN/WebGL failure keeps the fallback drawing; the status card still works.
+let viewerRequested = false;
+function loadViewer() {
+  if (viewerRequested) return;
+  viewerRequested = true;
+  $('load3d').hidden = true;
+  setText($('modelNote'), '3D 세탁실을 불러오는 중…');
+  import('./viewer.mjs').then(async module => {
+    viewer = await module.mountViewer($('viewer'), {
+      onProgress: fraction => setText($('modelNote'), `3D 세탁실을 불러오는 중… ${Math.min(99, Math.round(fraction * 100))}%`),
+    });
+    $('modelFallback').hidden = true;
+    render();
+  }).catch(() => {
+    setText($('modelNote'), '3D를 불러올 수 없어 기본 그림을 보여드려요. 상태는 위 카드에서 확인할 수 있어요.');
+  });
+}
+$('load3d').addEventListener('click', loadViewer);
+if (navigator.connection?.saveData === true) {
+  setText($('modelNote'), '데이터 절약 모드라 3D 세탁실(약 13MB)을 자동으로 불러오지 않아요.');
+  $('load3d').hidden = false;
+} else if ('IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); loadViewer(); }
+  }, {rootMargin: '0px 0px 100px 0px'});
+  observer.observe($('viewer'));
+} else {
+  loadViewer();
+}
 
 addEventListener('pagehide', () => source.stop());

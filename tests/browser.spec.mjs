@@ -35,7 +35,10 @@ test('mobile public app: target-centred layout, honest default, explicit simulat
   await expect(page.locator('#roomMap .off-label')).toHaveText(['대상 외','대상 외','대상 외']);
   await expect(page.locator('#otherDryers')).toHaveCount(0);
   await expect(page.locator('#availableCount')).toHaveCount(0);
-  await expect(page.locator('#modelNote')).toContainText('기본 건조기');
+  // 3D is lazy: once the panel is in view, a CDN/WebGL failure falls back to the drawing.
+  await page.locator('#viewer').scrollIntoViewIfNeeded();
+  await expect(page.locator('#modelNote')).toContainText('기본 그림');
+  await page.evaluate(()=>scrollTo(0,0));
   expect(await page.locator('body').innerText()).not.toMatch(FORBIDDEN);
 
   await page.getByRole('button',{name:'시뮬레이션 체험',exact:true}).click();

@@ -75,17 +75,18 @@
       <div class="section-head">
         <div>
           <p class="eyebrow">DIGITAL TWIN</p>
-          <h2 id="twinTitle">대상 건조기 3D</h2>
+          <h2 id="twinTitle">3D 세탁실</h2>
         </div>
         <span id="twinState" class="mini-state" data-state="unknown">확인 불가</span>
       </div>
-      <div id="viewer" class="viewer" aria-label="대상 건조기의 3D 모델 (보기 전용)">
+      <div id="viewer" class="viewer" data-state="unknown" aria-label="5층 세탁실 3D 모델 (보기 전용)">
         <div id="modelFallback" class="model-fallback">
           <div class="dryer-illustration" aria-hidden="true"><div class="dryer-dials"><i></i><i></i><b>DRY</b></div><div class="dryer-door"><span></span></div></div>
-          <p id="modelNote">건조기 3D 모델을 불러오는 중…</p>
+          <p id="modelNote">이 영역이 보이면 3D 세탁실을 불러와요.</p>
+          <button id="load3d" class="load-3d" type="button" hidden>3D 세탁실 불러오기 (약 13MB)</button>
         </div>
       </div>
-      <p class="twin-caption">드래그해서 돌려볼 수 있어요. 화면 효과는 상태 표시용이며 실제 측정된 움직임이나 원격 제어가 아니에요.</p>
+      <p class="twin-caption">대상 건조기만 실제 모습과 상태 색으로 보여줘요. 나머지 건조기와 세탁기는 모니터링 대상 외라 회색이에요. 드래그해서 둘러볼 수 있고, 화면 효과는 상태 표시용일 뿐 실제 측정된 움직임이나 원격 제어가 아니에요.</p>
     </section>
 
     <section class="guide" aria-labelledby="guideTitle">
