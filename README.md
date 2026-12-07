@@ -60,6 +60,14 @@
 - `gateway/server.py`, `gateway/classifier.py`: MQTT 서버 구독/정제 API와 독립 진동 판별 인터페이스.
 - `tests/`, `test-led.mjs`, `gateway/test_gateway.py`: 기존 회귀/신규 상태/보안/모바일/3D 테스트.
 
+## 설치 전 진동 신호 분석 도구
+
+`tools/run_vibration_demo.command` 또는 `python3 tools/vibration_monitor.py --demo --seconds 30 --open`으로
+원본 XYZ·합성 가속도·방향 독립 1차원 진동·RMS를 로컬에서 확인할 수 있습니다.
+실제 MQTT 구독·기존 CSV 재생·정지 노이즈 프로필을 지원하며 원본과 처리값을 함께 저장합니다.
+이는 작동 상태 판별기가 아닌 독립 신호 처리 단계입니다. 실습/공개 앱/API에는 자동 적용하지 않습니다.
+사용법·백엔드 인수인계·미검증 항목은 [docs/VIBRATION_PIPELINE.md](docs/VIBRATION_PIPELINE.md)를 참고하세요.
+
 ## 로컬 실행과 테스트
 
 정적 페이지는 빌드 없이 실행됩니다.

@@ -8,3 +8,4 @@ __pycache__/
 !.env.example
 device_config.json
 *.log
+recordings/
