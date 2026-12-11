@@ -14,14 +14,6 @@ let polling = false, nextPoll = 0, received = false, apiError = false;
 let scenario = 'busy', demoStart = Date.now(), virtualChangedAt = Date.now(), lastVirtualKey = null;
 let viewer = null;
 
-const CLASSIFIER_TEXT = {
-  absent: '서버가 판별 검증 정보를 제공하지 않아요.',
-  unvalidated: '작동 판별의 정확도는 아직 검증 전이에요.',
-  validated: '서버가 판별 로직을 검증 완료로 표기했어요. 항상 정확하다는 뜻은 아니에요.',
-  invalid: '판별 검증 정보를 확인할 수 없어요.',
-  simulation: '',
-};
-
 // Static structure built once; only text and data-* attributes change afterwards.
 function buildRoom() {
   const map = $('roomMap');
@@ -88,8 +80,7 @@ function render() {
     ? '시뮬레이션은 이 브라우저 안에서만 만들어져요. 서버 조회나 MQTT 연결·발행을 하지 않고, 실제 데이터로 돌아가면 가상 상태를 모두 지워요.'
     : configError
       ? '실제 API 설정 파일을 불러오지 못했어요. 상태를 추측하지 않고 확인 불가로 표시해요.'
-      : '실제 모드는 서버의 읽기 전용 상태 API만 조회해요. 마지막 신호가 30초를 넘으면 확인 불가로 바꿔요. '
-        + CLASSIFIER_TEXT[view.classifier]);
+      : '실제 모드는 서버의 읽기 전용 상태 API만 조회해요. 마지막 신호가 30초를 넘으면 확인 불가로 바꿔요.');
 
   $('viewer').dataset.running = String(view.key === 'running');
   viewer?.setState(view.key, demo);

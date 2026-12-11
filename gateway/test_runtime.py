@@ -64,6 +64,18 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(load_settings(self.env(DORMDRY_ALLOWED_ORIGIN='https://example.com/')).allowed_origin,'https://example.com')
         self.assertEqual(load_settings(self.env(DORMDRY_ALLOWED_ORIGIN='http://127.0.0.1:8000')).allowed_origin,'http://127.0.0.1:8000')
 
+    def test_prototype_is_off_by_default_and_requires_explicit_installation(self):
+        self.assertIsNone(load_settings(self.env()).experimental_profile)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/'prototype.json';path.write_text('{}')
+            with self.assertRaises(ValueError):
+                load_settings(self.env(DORMDRY_EXPERIMENTAL_PROFILE=str(path)))
+            settings=load_settings(self.env(DORMDRY_EXPERIMENTAL_PROFILE=str(path),DORMDRY_INSTALLATION_ID='mount-1'))
+            self.assertEqual(settings.experimental_profile,path)
+            self.assertEqual(settings.installation_id,'mount-1')
+        with self.assertRaises(ValueError):
+            load_settings(self.env(DORMDRY_INSTALLATION_ID='mount-1'))
+
     def test_tls_always_verifies_and_missing_ca_fails(self):
         context = tls_context(load_settings(self.env()))
         self.assertTrue(context.check_hostname)

@@ -47,6 +47,14 @@
 Linux 서비스/Caddy 예제와 남은 공개 연결 조건은 [deploy/README.md](deploy/README.md)를 참고하세요.
 **현재 공개 사이트의 snapshotUrl은 아직 null이며, 이 준비만으로 사이트가 연결되지는 않습니다.**
 
+## 오늘 측정한 건조기용 판별기
+
+[프로토타입 실행·재생 안내](../docs/PROTOTYPE.md).
+기본 unknown-only 동작은 유지하며, `gateway/run.py`에 `--experimental-profile 파일 --installation 설치회차ID`를
+함께 명시해야 RMS·히스테리시스·연속 확인 판별기가 활성화됩니다.
+프로필의 장치·설치 회차·출처가 일치하지 않으면 시작을 거부합니다.
+내부 API 메타데이터에는 validated=false를 유지하지만 웹에 반복적인 검증 안내 문구는 표시하지 않습니다.
+
 ## 판별기 교체
 
 `classifier.py`의 `VibrationClassifier.update(samples)`만 확장합니다.

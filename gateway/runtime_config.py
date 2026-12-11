@@ -17,6 +17,8 @@ class Settings:
     port: int = 8787
     allowed_origin: str = 'https://macaronmashijjyeo.github.io'
     ca_file: Optional[Path] = None
+    experimental_profile: Optional[Path] = None
+    installation_id: Optional[str] = None
 
 
 def load_settings(environ=None):
@@ -60,7 +62,14 @@ def load_settings(environ=None):
     ca = Path(env['MQTT_CA_FILE']).expanduser() if env.get('MQTT_CA_FILE') else None
     if ca is not None and not ca.is_file():
         raise ValueError('MQTT_CA_FILE must point to a readable CA certificate file.')
-    return Settings(username, password, device.lower(), port, origin.rstrip('/'), ca)
+    prototype = Path(env['DORMDRY_EXPERIMENTAL_PROFILE']).expanduser() if env.get('DORMDRY_EXPERIMENTAL_PROFILE') else None
+    installation = env.get('DORMDRY_INSTALLATION_ID') or None
+    if prototype is not None:
+        if not prototype.is_file() or not isinstance(installation, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,80}', installation):
+            raise ValueError('Prototype mode requires a profile file and explicit DORMDRY_INSTALLATION_ID.')
+    elif installation is not None:
+        raise ValueError('Installation ID requires an explicit prototype profile.')
+    return Settings(username, password, device.lower(), port, origin.rstrip('/'), ca, prototype, installation)
 
 
 def tls_context(settings):

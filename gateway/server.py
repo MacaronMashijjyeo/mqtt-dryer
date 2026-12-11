@@ -87,8 +87,11 @@ class Store:
             machines = []
             if self.last_seen is not None:
                 state = 'offline' if self.disconnected or self.clock() - self.last_seen > STALE_SECONDS else self.state
-                machines.append({'id':'dryer-1','state':state,
-                                 'observedAt':datetime.fromtimestamp(self.last_seen,timezone.utc).isoformat()})
+                machine = {'id':'dryer-1','state':state,
+                           'observedAt':datetime.fromtimestamp(self.last_seen,timezone.utc).isoformat()}
+                if getattr(self.classifier, 'experimental', False) is True:
+                    machine['classifier'] = {'id':self.classifier.id, 'validated':False}
+                machines.append(machine)
             return {'schema':1,'source':'real','machines':machines}
 
 
@@ -134,7 +137,14 @@ def main(settings=None):
     except ValueError as exc:
         raise SystemExit(str(exc)) from None
     prefix='esp32/'+settings.device_id
-    store=Store(device_id=settings.device_id)
+    classifier = None
+    if settings.experimental_profile is not None:
+        from prototype_classifier import PrototypeClassifier, read_profile
+        try:
+            classifier = PrototypeClassifier(read_profile(settings.experimental_profile),settings.device_id,settings.installation_id)
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from None
+    store=Store(classifier=classifier,device_id=settings.device_id)
     client=mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
     client.username_pw_set(settings.username,settings.password)
     client.tls_set_context(tls_context(settings))
@@ -164,7 +174,8 @@ def main(settings=None):
         client.connect_async('k2f27fd8.ala.asia-southeast1.emqxsl.com',8883,30)
         client.loop_start()
         print('Read-only API: http://127.0.0.1:'+str(server.server_port)+'/api/status',flush=True)
-        print('TLS MQTT subscriber enabled; classifier uncalibrated (unknown). Public deployment requires HTTPS.',flush=True)
+        mode = 'installation-bound prototype' if classifier is not None else 'unknown-only default'
+        print('TLS MQTT subscriber enabled; classifier: '+mode+'. Public deployment requires HTTPS.',flush=True)
         server.serve_forever()
     except KeyboardInterrupt:
         pass

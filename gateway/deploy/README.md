@@ -62,4 +62,6 @@ CORS는 브라우저 정책이지 인증/방화벽이 아니며 API 상태 JSON�
 
 이번 작업에는 실제 작동/정지 판별기 배포, 여러 건조기 검증, 공개 서버 개설,
 DNS/HTTPS 인증서 발급, EMQX 계정/ACL 생성, 프런트 대상 변경 및 Pages 재배포가 포함되지 않습니다.
-API schema=1과 기존 프런트 계약을 유지하며 changedAt/classifier 확장을 임의 추가하지 않았습니다.
+API schema=1과 기존 프런트 계약을 유지하며 changedAt은 추가하지 않았습니다.
+후속 구현된 프로토타입은 명시적 옵션으로만 활성화하며, 활성화 시 classifier={id,validated:false} 메타데이터를 추가합니다.
+현재 프런트는 반복적인 검증 안내 문구를 표시하지 않습니다. 실행/재생 방법은 ../../docs/PROTOTYPE.md 참고.
