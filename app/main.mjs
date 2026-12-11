@@ -2,7 +2,7 @@ import {emptyMachines, expireMachines, safeSnapshotURL} from './state.mjs';
 import {simulationSnapshot} from './simulation.mjs';
 import {RealSource} from './real-source.mjs';
 import {describeTarget, displayKey} from './display.mjs';
-import {ROOM, COLUMNS} from './room.mjs';
+import {ROOM, SHELF_ROW, TOWER} from './room.mjs';
 
 const $ = id => document.getElementById(id);
 const setText = (element, value) => { if (element.textContent !== value) element.textContent = value; };
@@ -15,31 +15,37 @@ let scenario = 'busy', demoStart = Date.now(), virtualChangedAt = Date.now(), la
 let viewer = null;
 
 // Static structure built once; only text and data-* attributes change afterwards.
-function buildRoom() {
-  const map = $('roomMap');
-  for (const column of COLUMNS) {
-    const stack = document.createElement('div');
-    stack.className = 'stack';
-    const dryer = document.createElement('div');
-    dryer.className = 'unit dryer' + (column.dryer.monitored ? ' target' : '');
-    dryer.innerHTML = '<span class="panel"></span><span class="door"><span class="drum"></span></span>';
-    if (column.dryer.monitored) {
-      const tag = document.createElement('span');
-      tag.className = 'target-tag';
-      tag.innerHTML = '<i aria-hidden="true"></i>대상 건조기';
-      dryer.append(tag);
-    } else {
-      const off = document.createElement('span');
-      off.className = 'off-label';
-      off.textContent = '대상 외';
-      dryer.append(off);
-    }
-    const washer = document.createElement('div');
-    washer.className = 'unit washer';
-    washer.innerHTML = '<span class="panel"></span><span class="door"></span>';
-    stack.append(dryer, washer);
-    map.append(stack);
+// Front view of the monitored wall: four machines under a shelf, then the
+// two-tier tower. Only the target gets a state colour and the drum effect.
+function buildUnit(machine) {
+  const element = document.createElement('div');
+  element.className = 'unit' + (machine.monitored ? ' dryer target' : ' other');
+  element.style.flexGrow = String(machine.width);
+  element.innerHTML = '<span class="panel"></span><span class="door"><span class="drum"></span></span>';
+  const label = document.createElement('span');
+  if (machine.monitored) {
+    label.className = 'target-tag';
+    label.innerHTML = '<i aria-hidden="true"></i>대상 건조기';
+  } else {
+    label.className = 'off-label';
+    label.textContent = '대상 외';
   }
+  element.append(label);
+  return element;
+}
+
+function buildRoom() {
+  const shelf = document.createElement('div');
+  shelf.className = 'shelf-row';
+  shelf.innerHTML = '<span class="shelf" aria-hidden="true"></span>';
+  const row = document.createElement('div');
+  row.className = 'row-units';
+  row.append(...SHELF_ROW.map(buildUnit));
+  shelf.append(row);
+  const tower = document.createElement('div');
+  tower.className = 'tower';
+  tower.append(...TOWER.map(buildUnit));
+  $('roomMap').append(shelf, tower);
 }
 
 function render() {
@@ -178,7 +184,7 @@ function loadViewer() {
 }
 $('load3d').addEventListener('click', loadViewer);
 if (navigator.connection?.saveData === true) {
-  setText($('modelNote'), '데이터 절약 모드라 3D 세탁실(약 13MB)을 자동으로 불러오지 않아요.');
+  setText($('modelNote'), '데이터 절약 모드라 3D 세탁실(약 11MB)을 자동으로 불러오지 않아요.');
   $('load3d').hidden = false;
 } else if ('IntersectionObserver' in window) {
   const observer = new IntersectionObserver(entries => {

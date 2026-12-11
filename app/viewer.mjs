@@ -1,158 +1,160 @@
 import * as THREE from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {COLUMNS} from './room.mjs';
+import {SparkRenderer, SplatMesh, SplatEdit, SplatEditSdf, SplatEditSdfType, SplatEditRgbaBlendMode} from '@sparkjsdev/spark';
 
-// 3D laundry room: four washers with a dryer stacked on each. dryer.glb is
-// downloaded once and cloned four times (geometry and textures are shared).
-// Only the target dryer keeps its real texture and the state colour; the other
-// three are drawn as grey "not monitored" units. Nothing here measures motion
-// or controls a device: colours and the small shake only mirror the state.
-// The GLB faces +z (door side) and is a single mesh, so there is no separate
-// drum node yet (see README: drum rotation is the next step).
+// 3D laundry room: a Gaussian-splat capture of the real 5F laundry room
+// (assets/laundry-room.spz, rendered with Spark). Nothing in the room is
+// modelled by hand. The target dryer is the real dryer in the capture: only
+// its region is colour-shifted towards the state colour (multiply, so the
+// captured texture stays), and an HTML tag marks it. The rest of the room is
+// left as captured. Nothing here measures motion or controls a device; the
+// colour only mirrors the displayed state.
 
-const STATE_COLORS = {running: 0xe5484d, 'not-running': 0x8a9099, unknown: 0xf2a93b};
-const TINT = {running: 0.32, 'not-running': 0, unknown: 0.3};
-const UNIT_H = 0.85;
-const GAP = 0.05;
+// Target dryer in the capture's coordinates (metres, +y up). Read off the
+// splat by ray hits and a top-down slice, then checked with an overlay box
+// against the user's photo (2026-12-11). Re-measure if the capture changes.
+const TARGET = Object.freeze({
+  center: new THREE.Vector3(0.981, -0.23, 4.147),
+  size: new THREE.Vector3(0.62, 1.04, 0.75),
+  yaw: Math.atan2(-0.936, -0.351), // front faces (-0.936, 0, -0.351), into the room
+});
+const FRONT = new THREE.Vector3(Math.sin(TARGET.yaw), 0, Math.cos(TARGET.yaw));
+const FRONT_CENTER = TARGET.center.clone().addScaledVector(FRONT, TARGET.size.z / 2);
 
-function buildWasher(width, height, depth) {
-  const group = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), new THREE.MeshStandardMaterial({color: 0xdfe2e8, roughness: 0.85}));
-  body.position.y = height / 2;
-  const panel = new THREE.Mesh(new THREE.BoxGeometry(width * 0.96, 0.07, 0.012), new THREE.MeshStandardMaterial({color: 0xc4c8d0, roughness: 0.8}));
-  panel.position.set(0, height - 0.07, depth / 2 + 0.006);
-  const radius = width * 0.3;
-  const door = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.02, 48), new THREE.MeshStandardMaterial({color: 0x535b66, roughness: 0.4}));
-  door.rotation.x = Math.PI / 2;
-  door.position.set(0, height * 0.45, depth / 2 + 0.01);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.022, 12, 48), new THREE.MeshStandardMaterial({color: 0xa9afb8, roughness: 0.5}));
-  ring.position.copy(door.position).setZ(depth / 2 + 0.02);
-  group.add(body, panel, door, ring);
-  return group;
+// The viewer stands in front of the target dryer at eye level (~1.5 m),
+// 1.4 m away and 15° off its front axis, and turns in place. Straight-on
+// (0°) views are blurry because the room was filmed walking along the row;
+// 15° is the most frontal angle that stays sharp. The camera never moves,
+// since the capture blurs quickly away from where it was filmed.
+const EYE = new THREE.Vector3(-0.51, 0.8, 3.2);
+const HOME_AIM = FRONT_CENTER.clone().setY(-0.05);
+const PITCH_MIN = THREE.MathUtils.degToRad(-40), PITCH_MAX = THREE.MathUtils.degToRad(25);
+const MIN_FOV = 52, MIN_HFOV = 62; // degrees; the lens widens on narrow screens
+const DRAG_SPEED = 0.005; // radians per CSS pixel
+
+const STATES = ['running', 'not-running', 'unknown'];
+// Per-channel multipliers on the target's captured colours (texture is kept).
+const TINT = {
+  running: new THREE.Color(1.5, 0.72, 0.72),
+  'not-running': new THREE.Color(1.06, 1.06, 1.08),
+  unknown: new THREE.Color(1.3, 1.0, 0.62),
+};
+const WHITE = new THREE.Color(1, 1, 1);
+
+function aimAngles(point) {
+  const d = point.clone().sub(EYE);
+  return {yaw: Math.atan2(d.x, d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z))};
 }
-
-// Grey, washed-out copy of the real material for unmonitored dryers.
-function ghostMaterial(material) {
-  const ghost = material.clone();
-  ghost.color = new THREE.Color(0xd9dce2);
-  ghost.emissive = new THREE.Color(0x9aa0aa);
-  ghost.emissiveIntensity = 0.55;
-  ghost.metalness = 0;
-  ghost.roughness = 0.9;
-  return ghost;
-}
+const HOME = aimAngles(HOME_AIM);
+// Shortest signed angle from a to b.
+const angleTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 export async function mountViewer(container, {onProgress} = {}) {
-  const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
-  let resizeObserver, visibilityObserver;
+  const renderer = new THREE.WebGLRenderer({antialias: false, alpha: true});
+  let resizeObserver, visibilityObserver, splat;
   try {
+    // Full sharpness up to 2x; above that the extra pixels cost more than they show.
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
     const scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xdfe2e8, 1.6));
-    const sun = new THREE.DirectionalLight(0xffffff, 2.2);
-    sun.position.set(-2, 5, 4);
-    scene.add(sun);
+    scene.add(new SparkRenderer({renderer}));
 
-    const url = new URL('../dryer.glb', import.meta.url).href;
-    const gltf = await new GLTFLoader().loadAsync(url, event => {
-      if (event.total) onProgress?.(event.loaded / event.total);
+    splat = new SplatMesh({
+      url: new URL('../assets/laundry-room.spz', import.meta.url).href,
+      onProgress: event => { if (event.total) onProgress?.(event.loaded / event.total); },
     });
-    const source = gltf.scene;
-    const box = new THREE.Box3().setFromObject(source);
-    const size = box.getSize(new THREE.Vector3());
-    const center = box.getCenter(new THREE.Vector3());
-    const scale = UNIT_H / size.y;
-    const width = size.x * scale, depth = size.z * scale;
-    const pitch = width + GAP;
-    const firstX = -((COLUMNS.length - 1) / 2) * pitch;
+    scene.add(splat);
+    await splat.initialized;
 
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 8), new THREE.MeshStandardMaterial({color: 0xeef0f4, roughness: 1}));
-    floor.rotation.x = -Math.PI / 2;
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(10, 4), new THREE.MeshStandardMaterial({color: 0xe3e6ec, roughness: 1}));
-    wall.position.set(0, 2, -depth / 2 - 0.04);
-    scene.add(floor, wall);
+    // Shift only the target's colours towards the state colour.
+    const tintBox = new SplatEditSdf({type: SplatEditSdfType.BOX});
+    tintBox.position.copy(TARGET.center);
+    tintBox.rotation.y = TARGET.yaw;
+    tintBox.scale.copy(TARGET.size).multiplyScalar(0.5); // box SDF takes half extents
+    tintBox.opacity = 1; // keep the splats' own alpha
+    const tint = new SplatEdit({rgbaBlendMode: SplatEditRgbaBlendMode.MULTIPLY, softEdge: 0.03});
+    tint.add(tintBox);
+    scene.add(tint);
 
-    let target = null, targetMaterials = [], outline = null, baseX = 0;
-    for (const column of COLUMNS) {
-      const x = firstX + (column.column - 1) * pitch;
-      const washer = buildWasher(width, UNIT_H, depth);
-      washer.position.x = x;
-      scene.add(washer);
-
-      const dryer = source.clone(true);
-      dryer.scale.setScalar(scale);
-      dryer.position.set(x - center.x * scale, UNIT_H + 0.008 - box.min.y * scale, -center.z * scale);
-      dryer.traverse(node => {
-        if (!node.isMesh) return;
-        if (column.dryer.monitored) {
-          node.material = node.material.clone();
-          targetMaterials.push(node.material);
-        } else {
-          node.material = ghostMaterial(node.material);
-        }
-      });
-      scene.add(dryer);
-      if (column.dryer.monitored) {
-        target = dryer;
-        baseX = dryer.position.x;
-        const edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(width + 0.03, UNIT_H + 0.03, depth + 0.03));
-        outline = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({color: STATE_COLORS.unknown}));
-        outline.position.set(x, UNIT_H * 1.5 + 0.008, 0);
-        scene.add(outline);
-      }
-    }
-
-    // HTML label that follows the target dryer on screen.
+    // HTML label that follows the target dryer on screen, and a button back to it.
     const tag = document.createElement('span');
     tag.className = 'twin-tag';
     tag.innerHTML = '<i aria-hidden="true"></i>대상 건조기';
-    container.append(tag);
-    const tagAnchor = new THREE.Vector3(firstX, UNIT_H * 2 + 0.06, 0);
+    const home = document.createElement('button');
+    home.type = 'button';
+    home.className = 'twin-home';
+    home.textContent = '대상 건조기 보기';
+    home.hidden = true;
+    const hint = document.createElement('span');
+    hint.className = 'twin-hint';
+    hint.textContent = '좌우로 드래그해서 둘러보기';
+    container.append(tag, home, hint);
+    const tagAnchor = FRONT_CENTER.clone().setY(TARGET.center.y + TARGET.size.y / 2 + 0.04);
 
-    const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 50);
-    const lookAt = new THREE.Vector3(firstX + pitch * 1.25, UNIT_H * 1.0, 0);
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.copy(lookAt);
-    controls.enablePan = false;
-    controls.enableZoom = false;
-    controls.enableDamping = true;
-    controls.minPolarAngle = 0.75;
-    controls.maxPolarAngle = 1.42;
+    const camera = new THREE.PerspectiveCamera(MIN_FOV, 1, 0.05, 50);
+    camera.position.copy(EYE);
+    camera.rotation.order = 'YXZ';
+
+    // Look-around: yaw is unlimited, pitch is clamped. The view eases to the
+    // aimed angles. Touch keeps vertical page scrolling (touch-action: pan-y),
+    // so on phones a drag turns left/right; a mouse can also tilt.
+    const view = {yaw: HOME.yaw, pitch: HOME.pitch, aimYaw: HOME.yaw, aimPitch: HOME.pitch};
+    let drag = null;
+    const canvas = renderer.domElement;
+    canvas.addEventListener('pointerdown', event => {
+      drag = {id: event.pointerId, x: event.clientX, y: event.clientY};
+      canvas.setPointerCapture(event.pointerId);
+      hint.hidden = true;
+    });
+    canvas.addEventListener('pointermove', event => {
+      if (!drag || drag.id !== event.pointerId) return;
+      view.aimYaw += (event.clientX - drag.x) * DRAG_SPEED;
+      view.aimPitch = THREE.MathUtils.clamp(view.aimPitch + (event.clientY - drag.y) * DRAG_SPEED, PITCH_MIN, PITCH_MAX);
+      drag.x = event.clientX; drag.y = event.clientY;
+    });
+    const endDrag = event => { if (drag?.id === event.pointerId) drag = null; };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+    home.addEventListener('click', () => {
+      view.aimYaw = view.yaw + angleTo(view.yaw, HOME.yaw);
+      view.aimPitch = HOME.pitch;
+    });
 
     function frame() {
       const w = container.clientWidth, h = container.clientHeight;
       if (!w || !h) return;
       renderer.setSize(w, h);
       camera.aspect = w / h;
-      // Pull the camera back on narrow screens so all four columns fit.
-      const distance = 3.9 * Math.max(1, 1.4 / camera.aspect);
-      const direction = new THREE.Vector3(-0.55, 0.42, 1).normalize();
-      camera.position.copy(lookAt).addScaledVector(direction, distance);
+      // Widen the lens on narrow screens instead of stepping back out of the sharp area.
+      const needed = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(MIN_HFOV) / 2) / camera.aspect);
+      camera.fov = Math.max(MIN_FOV, THREE.MathUtils.radToDeg(needed));
       camera.updateProjectionMatrix();
-      const azimuth = Math.atan2(direction.x, direction.z);
-      controls.minAzimuthAngle = azimuth - 0.6;
-      controls.maxAzimuthAngle = azimuth + 0.9;
-      controls.update();
     }
     resizeObserver = new ResizeObserver(frame);
     resizeObserver.observe(container);
-    renderer.domElement.setAttribute('aria-label', '세탁실 대표 3D 모형 (보기 전용). 표시된 건조기가 센서 부착 대상입니다.');
-    container.append(renderer.domElement);
+    canvas.setAttribute('aria-label', '5층 세탁실 실사 3D (보기 전용). 색으로 표시된 건조기가 대상입니다.');
+    container.append(canvas);
     frame();
 
     let state = 'unknown', simulation = false;
+    const tintColor = TINT.unknown.clone();
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const projected = new THREE.Vector3();
     function render(t) {
-      // Synthetic display motion only in simulation; never a measured pose.
-      target.position.x = baseX + (simulation && state === 'running' && !reduced.matches ? Math.sin(t * 0.022) * 0.004 : 0);
-      controls.update();
+      // A slow pulse only in simulation; never a measured motion.
+      const pulse = simulation && state === 'running' && !reduced.matches ? 0.6 + 0.4 * Math.sin(t * 0.004) : 1;
+      tintBox.color.copy(WHITE).lerp(tintColor, pulse);
+      const ease = reduced.matches ? 1 : 0.18;
+      view.yaw += (view.aimYaw - view.yaw) * ease;
+      view.pitch += (view.aimPitch - view.pitch) * ease;
+      // three.js cameras look down -z: yaw 0 here means looking towards +z.
+      camera.rotation.set(view.pitch, view.yaw + Math.PI, 0);
       renderer.render(scene, camera);
+
       projected.copy(tagAnchor).project(camera);
+      const visible = projected.z < 1 && Math.abs(projected.x) < 1.05 && Math.abs(projected.y) < 1.05;
+      tag.hidden = !visible;
       tag.style.left = `${(projected.x + 1) / 2 * container.clientWidth}px`;
       tag.style.top = `${(1 - projected.y) / 2 * container.clientHeight}px`;
+      home.hidden = Math.abs(angleTo(view.yaw, HOME.yaw)) < 0.25 && Math.abs(view.pitch - HOME.pitch) < 0.2;
     }
     // Pause rendering while the panel is off screen.
     visibilityObserver = new IntersectionObserver(entries => {
@@ -162,28 +164,25 @@ export async function mountViewer(container, {onProgress} = {}) {
     renderer.setAnimationLoop(render);
 
     container.dataset.scene = 'ready';
-    container.dataset.dryers = String(COLUMNS.length);
-    container.dataset.washers = String(COLUMNS.length);
+    container.dataset.splats = String(splat.numSplats);
 
-    const white = new THREE.Color(0xffffff);
     const dispose = () => {
       resizeObserver.disconnect(); visibilityObserver.disconnect();
-      renderer.setAnimationLoop(null); controls.dispose(); renderer.dispose();
+      renderer.setAnimationLoop(null); splat.dispose(); renderer.dispose();
     };
     addEventListener('pagehide', dispose, {once: true});
     return {
       setState(nextState, isSimulation) {
-        state = STATE_COLORS[nextState] ? nextState : 'unknown';
+        state = STATES.includes(nextState) ? nextState : 'unknown';
         simulation = isSimulation;
-        const tint = white.clone().lerp(new THREE.Color(STATE_COLORS[state]), TINT[state]);
-        for (const material of targetMaterials) material.color.copy(tint);
-        outline.material.color.setHex(STATE_COLORS[state]);
+        tintColor.copy(TINT[state]);
         container.dataset.targetState = state;
       },
     };
   } catch (error) {
     resizeObserver?.disconnect();
     visibilityObserver?.disconnect();
+    splat?.dispose();
     renderer.dispose();
     throw error;
   }

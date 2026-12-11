@@ -24,17 +24,18 @@ test('mobile public app: target-centred layout, honest default, explicit simulat
   await appWithout3D(page);
   await page.goto('/');
   await expect(page).toHaveTitle(/DormDry/);
-  await expect(page.locator('.place')).toHaveText('기숙사 건조기 모니터');
+  await expect(page.locator('.place')).toHaveText('기숙사 5층 세탁실');
+  await expect(page.locator('.target-line')).toContainText('2단 타워 옆 건조기');
   await expect(page.locator('#sourceBadgeText')).toHaveText('NOT CONNECTED');
   await expect(page.locator('#stateLabel')).toHaveText('확인 불가');
   await expect(page.locator('#statusCard')).toHaveAttribute('data-state','unknown');
   await expect(page.locator('#facts')).toContainText('API 미연결');
-  // Room: four washer+dryer stacks, exactly one monitored dryer, three marked out of scope.
-  await expect(page.locator('#roomMap .stack')).toHaveCount(4);
+  // Room: four machines under the shelf + a two-tier tower; only the one next to the tower is monitored.
+  await expect(page.locator('#roomMap .row-units .unit')).toHaveCount(4);
+  await expect(page.locator('#roomMap .tower .unit')).toHaveCount(2);
   await expect(page.locator('#roomMap .dryer.target')).toHaveCount(1);
-  await expect(page.locator('#roomMap .stack').first().locator('.dryer.target')).toHaveCount(1);
-  await expect(page.locator('#roomMap .off-label')).toHaveCount(3);
-  await expect(page.locator('#roomMap .off-label')).toHaveText(['대상 외','대상 외','대상 외']);
+  await expect(page.locator('#roomMap .row-units .unit').last()).toHaveClass(/target/);
+  await expect(page.locator('#roomMap .off-label')).toHaveText(Array(5).fill('대상 외'));
   await expect(page.locator('#otherDryers')).toHaveCount(0);
   await expect(page.locator('#availableCount')).toHaveCount(0);
   // 3D is lazy: once the panel is in view, a CDN/WebGL failure falls back to the drawing.
@@ -93,9 +94,9 @@ test('real API read-only data, target only, stale handling, mode isolation and n
   await expect(page.locator('#facts')).toContainText('서버 미제공');
   // Data for unmonitored IDs is never shown as another dryer's state.
   // Unmonitored dryers keep only their "대상 외" label; no state is drawn on them.
-  expect(await page.locator('#roomMap .dryer:not(.target)').allInnerTexts()).toEqual(['대상 외','대상 외','대상 외']);
+  expect(await page.locator('#roomMap .unit:not(.target)').allInnerTexts()).toEqual(Array(5).fill('대상 외'));
   // Only the target dryer may show the running drum effect.
-  expect(await page.locator('#roomMap .dryer:not(.target) .drum').evaluateAll(els=>els.map(e=>getComputedStyle(e).opacity))).toEqual(['0','0','0']);
+  expect(await page.locator('#roomMap .unit:not(.target) .drum').evaluateAll(els=>els.map(e=>getComputedStyle(e).opacity))).toEqual(Array(5).fill('0'));
   await expect(page.locator('#roomMap .dryer.target .drum')).toHaveCSS('opacity','1');
   await page.locator('#demoMode').click(); const previous=calls;
   await page.waitForTimeout(5500); expect(calls).toBe(previous);

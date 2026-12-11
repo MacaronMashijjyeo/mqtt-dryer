@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {describeTarget, displayKey, relativeTime, duration, classifierStatus, FRESH_MS} from '../app/display.mjs';
 import {emptyMachines, normalizeSnapshot} from '../app/state.mjs';
 import {simulationSnapshot} from '../app/simulation.mjs';
-import {ROOM, COLUMNS, UNMONITORED_DRYERS} from '../app/room.mjs';
+import {ROOM, SHELF_ROW, TOWER, MACHINES, UNMONITORED} from '../app/room.mjs';
 
 const now = 1800000000000;
 const real = {mode: 'real', configured: true, received: true, apiError: false, now};
@@ -144,10 +144,13 @@ test('relative time and duration formatting', () => {
   assert.equal(duration(45000), '45초'); assert.equal(duration(23 * 60000), '23분'); assert.equal(duration(95 * 60000), '1시간 35분');
 });
 
-test('room layout: four stacked columns, only the leftmost dryer is monitored', () => {
-  assert.equal(COLUMNS.length, 4); assert.equal(UNMONITORED_DRYERS.length, 3);
-  assert.equal(COLUMNS[0].dryer.id, ROOM.targetId); assert.equal(ROOM.floor, 'MODEL');
-  assert.ok(COLUMNS.every(c => c.washer.monitored === false));
+test('room layout: four machines under the shelf, a two-tier tower, only the dryer next to the tower is monitored', () => {
+  assert.equal(ROOM.name, '기숙사 5층 세탁실'); assert.equal(ROOM.floor, '5F'); assert.equal(ROOM.targetName, '2단 타워 옆 건조기');
+  assert.equal(SHELF_ROW.length, 4); assert.equal(TOWER.length, 2); assert.equal(MACHINES.length, 6);
+  assert.equal(MACHINES.filter(m => m.monitored).length, 1); assert.equal(UNMONITORED.length, 5);
+  // Rightmost under the shelf = immediately left of the tower.
+  assert.equal(SHELF_ROW.at(-1).id, ROOM.targetId); assert.ok(SHELF_ROW.at(-1).monitored);
+  assert.ok(UNMONITORED.every(m => m.id === null));
   // The target ID must be one the existing data contract accepts.
   const result = normalizeSnapshot({schema: 1, source: 'real', machines: [{id: ROOM.targetId, state: 'running', observedAt: at(0)}]}, now);
   assert.equal(result.find(m => m.id === ROOM.targetId).state, 'running');

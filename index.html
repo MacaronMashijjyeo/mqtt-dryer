@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<meta name="description" content="DormDry — 센서가 부착된 기숙사 건조기의 작동 여부를 확인하는 디지털 트윈. 실제 데이터와 시뮬레이션을 구분합니다.">
-<title>DormDry · 건조기 모니터</title>
+<meta name="description" content="DormDry — 기숙사 5층 세탁실 2단 타워 옆 건조기의 작동 여부를 방에서 확인하는 디지털 트윈. 실제 데이터와 시뮬레이션을 구분합니다.">
+<title>DormDry · 기숙사 5층 세탁실 건조기</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="./app/styles.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@sparkjsdev/spark":"https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.min.js"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 이동</a>
@@ -22,7 +22,7 @@
   <header class="topbar">
     <div>
       <a class="brand" href="./" aria-label="DormDry 홈">DORMDRY</a>
-      <p class="place">기숙사 건조기 모니터</p>
+      <p class="place">기숙사 5층 세탁실</p>
     </div>
     <p id="sourceBadge" class="source-badge" data-tone="muted" role="status">
       <i aria-hidden="true"></i><span id="sourceBadgeText" aria-hidden="true">NOT CONNECTED</span><span id="sourceBadgeLabel" class="sr-only">실제 API 미연결</span>
@@ -51,16 +51,16 @@
     </section>
 
     <section class="room" aria-labelledby="roomTitle">
-      <h2 id="roomTitle" class="sr-only">세탁실 배치 모형</h2>
+      <h2 id="roomTitle" class="sr-only">세탁실 배치</h2>
       <div id="roomMap" class="room-stage" data-state="unknown" role="img"
-           aria-label="세탁실 배치 모형. 표시된 건조기가 센서 부착 대상이며 모형 속 위치는 실제 설치 위치를 뜻하지 않습니다."></div>
-      <p class="room-caption"><span>LAUNDRY ROOM · MODEL</span><span>센서 부착 건조기 1대 모니터링</span></p>
+           aria-label="5층 세탁실 정면 배치. 선반 아래 4대가 한 줄로 있고 오른쪽에 2단 타워가 있습니다. 선반 아래 오른쪽 끝, 2단 타워 바로 왼쪽 건조기만 모니터링합니다."></div>
+      <p class="room-caption"><span>LAUNDRY ROOM · 5F</span><span>선반 아래 4대 + 2단 타워 · 1대만 모니터링</span></p>
     </section>
 
     <div class="side">
     <section id="statusCard" class="status-card" data-state="unknown" aria-labelledby="stateLabel">
       <p class="eyebrow">TARGET DRYER · 현재 상태</p>
-      <p class="target-line"><span>센서 부착 건조기</span><span id="sourceTag" class="source-tag">실제 데이터</span></p>
+      <p class="target-line"><span>2단 타워 옆 건조기</span><span id="sourceTag" class="source-tag">실제 데이터</span></p>
       <div class="state-heading" aria-live="polite" aria-atomic="true">
         <span class="state-dot" aria-hidden="true"></span>
         <h1 id="stateLabel">확인 불가</h1>
@@ -79,14 +79,14 @@
         </div>
         <span id="twinState" class="mini-state" data-state="unknown">확인 불가</span>
       </div>
-      <div id="viewer" class="viewer" data-state="unknown" aria-label="세탁실 대표 3D 모형 (보기 전용)">
+      <div id="viewer" class="viewer" data-state="unknown" aria-label="5층 세탁실 실사 3D (보기 전용)">
         <div id="modelFallback" class="model-fallback">
           <div class="dryer-illustration" aria-hidden="true"><div class="dryer-dials"><i></i><i></i><b>DRY</b></div><div class="dryer-door"><span></span></div></div>
           <p id="modelNote">이 영역이 보이면 3D 세탁실을 불러와요.</p>
-          <button id="load3d" class="load-3d" type="button" hidden>3D 세탁실 불러오기 (약 13MB)</button>
+          <button id="load3d" class="load-3d" type="button" hidden>3D 세탁실 불러오기 (약 11MB)</button>
         </div>
       </div>
-      <p class="twin-caption">세탁실 모형에서 대상 건조기의 상태를 색으로 보여줘요. 나머지 건조기와 세탁기는 모니터링 대상 외라 회색이에요. 드래그해서 둘러볼 수 있고, 화면 효과는 상태 표시용일 뿐 실제 측정된 움직임이나 원격 제어가 아니에요.</p>
+      <p class="twin-caption">실제 세탁실을 촬영해 만든 3D(가우시안 스플래팅)예요. 대상 건조기에만 상태 색을 입혀요. 촬영 당시 모습이라 지금 세탁실과 다를 수 있어요. 드래그하면 대상 건조기 앞에서 360° 둘러볼 수 있고, 색은 상태 표시용일 뿐 실제 측정된 움직임이나 원격 제어가 아니에요.</p>
     </section>
 
     <section class="guide" aria-labelledby="guideTitle">
