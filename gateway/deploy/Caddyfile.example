@@ -1,0 +1,14 @@
+# EXAMPLE ONLY. Replace the domain, configure DNS to your server, allow 80/443.
+# Caddy manages the HTTPS certificate. The Python service stays on loopback.
+api.your-domain.example {
+    @status {
+        path /api/status
+        method GET
+    }
+    handle @status {
+        reverse_proxy 127.0.0.1:8787
+    }
+    handle {
+        respond "Not found" 404
+    }
+}

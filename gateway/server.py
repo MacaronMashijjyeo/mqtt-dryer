@@ -2,17 +2,16 @@
 Not deployed by GitHub Pages. No board access and no MQTT application publishes.
 Run only when an operator provisions the separate backend and MQTT read-only ACL.
 """
+from collections import deque
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
-import os
-import ssl
 import threading
 import time
-from pathlib import Path
 
 from classifier import VibrationClassifier
+from runtime_config import load_settings, tls_context
 
 FIELDS = ['uptime_ms','ax_g','ay_g','az_g','gx_dps','gy_dps','gz_dps','temp_c']
 ALLOWED = {'unknown','running','available','complete'}
@@ -20,7 +19,9 @@ STALE_SECONDS = 30
 
 
 class Store:
-    def __init__(self, classifier=None, clock=time.time):
+    def __init__(self, classifier=None, clock=time.time, device_id=None):
+        self.device_id = device_id
+        self.retired_boots = deque(maxlen=16)
         self.classifier = classifier or VibrationClassifier()
         self.clock = clock
         self.lock = threading.Lock()
@@ -35,7 +36,9 @@ class Store:
             return False
         try:
             d = json.loads(payload)
-            if not isinstance(d, dict) or d.get('schema') != 1 or d.get('fields') != FIELDS:
+            if (not isinstance(d, dict) or type(d.get('schema')) is not int
+                    or d['schema'] != 1 or d.get('fields') != FIELDS
+                    or (self.device_id is not None and d.get('device_id') != self.device_id)):
                 return False
             rows = d.get('samples')
             if not isinstance(rows, list) or not 1 <= len(rows) <= 100:
@@ -56,6 +59,12 @@ class Store:
             if boot == self.boot and sequence <= self.sequence:
                 return False
             if boot != self.boot:
+                if boot in self.retired_boots:
+                    return False
+                if self.boot is not None:
+                    self.retired_boots.append(self.boot)
+                self.classifier.reset()
+            elif self.disconnected or (self.last_seen is not None and self.clock() - self.last_seen > STALE_SECONDS):
                 self.classifier.reset()
             # Fail closed if a future classifier fails or returns unsupported states.
             try:
@@ -85,6 +94,10 @@ class Store:
 
 def handler_for(store, allowed_origin):
     class Handler(BaseHTTPRequestHandler):
+        def setup(self):
+            super().setup()
+            self.connection.settimeout(5)
+
         def do_GET(self):
             if self.path != '/api/status':
                 self.send_error(404)
@@ -107,29 +120,24 @@ def handler_for(store, allowed_origin):
         do_PUT = do_POST
         do_DELETE = do_POST
         do_PATCH = do_POST
+        do_OPTIONS = do_POST
 
         def log_message(self,*args):
             pass
     return Handler
 
 
-def main():
+def main(settings=None):
     import paho.mqtt.client as mqtt
-    username=os.environ.get('MQTT_USERNAME')
-    password=os.environ.get('MQTT_PASSWORD')
-    if not username or not password:
-        raise SystemExit('Set server-only MQTT_USERNAME and MQTT_PASSWORD (subscribe-only account).')
-    device=os.environ.get('MQTT_DEVICE_ID','e072a1e6e010')
-    if len(device)!=12 or any(c not in '0123456789abcdefABCDEF' for c in device):
-        raise SystemExit('Invalid MQTT_DEVICE_ID')
-    prefix='esp32/'+device
-    store=Store()
+    try:
+        settings = settings or load_settings()
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from None
+    prefix='esp32/'+settings.device_id
+    store=Store(device_id=settings.device_id)
     client=mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
-    client.username_pw_set(username,password)
-    ca=os.environ.get('MQTT_CA_FILE')
-    context=ssl.create_default_context(cadata=Path(ca).read_bytes()) if ca else ssl.create_default_context()
-    context.minimum_version=ssl.TLSVersion.TLSv1_2
-    client.tls_set_context(context)
+    client.username_pw_set(settings.username,settings.password)
+    client.tls_set_context(tls_context(settings))
     client.reconnect_delay_set(1,30)
     def connect(c,u,flags,reason,properties):
         if not reason.is_failure:
@@ -151,12 +159,12 @@ def main():
     client.on_connect=connect
     client.on_disconnect=disconnect
     client.on_message=message
-    origin=os.environ.get('DORMDRY_ALLOWED_ORIGIN','https://macaronmashijjyeo.github.io')
-    server=ThreadingHTTPServer(('127.0.0.1',int(os.environ.get('PORT','8787'))),handler_for(store,origin))
+    server=ThreadingHTTPServer(('127.0.0.1',settings.port),handler_for(store,settings.allowed_origin))
     try:
         client.connect_async('k2f27fd8.ala.asia-southeast1.emqxsl.com',8883,30)
         client.loop_start()
-        print('Read-only snapshot API on localhost; requires HTTPS reverse proxy for public deployment.',flush=True)
+        print('Read-only API: http://127.0.0.1:'+str(server.server_port)+'/api/status',flush=True)
+        print('TLS MQTT subscriber enabled; classifier uncalibrated (unknown). Public deployment requires HTTPS.',flush=True)
         server.serve_forever()
     except KeyboardInterrupt:
         pass

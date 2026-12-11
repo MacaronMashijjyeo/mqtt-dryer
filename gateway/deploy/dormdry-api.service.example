@@ -1,0 +1,28 @@
+# EXAMPLE ONLY: install on an operator-provisioned Linux server, not on ESP32.
+[Unit]
+Description=DormDry read-only MQTT snapshot API
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=dormdry
+Group=dormdry
+WorkingDirectory=/opt/dormdry/gateway
+EnvironmentFile=/etc/dormdry/api.env
+ExecStart=/opt/dormdry/.venv/bin/python /opt/dormdry/gateway/server.py
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+KillSignal=SIGINT
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

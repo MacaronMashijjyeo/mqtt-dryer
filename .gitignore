@@ -4,6 +4,7 @@ playwright-report/
 __pycache__/
 *.pyc
 .env
+*.env
 .env.*
 !.env.example
 device_config.json

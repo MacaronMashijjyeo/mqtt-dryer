@@ -17,9 +17,10 @@
 
 환경변수:
 
-- `MQTT_USERNAME`, `MQTT_PASSWORD`: 서버 전용 비밀. 필수. 명령행/URL/공개 설정에 넣지 않음.
-- `MQTT_DEVICE_ID`: 기본 e072a1e6e010. 다른 정상 장비 사용 시 변경.
-- `MQTT_CA_FILE`: 선택적 신뢰 CA 파일. 지정하지 않으면 OS 인증서 저장소 사용.
+- `MQTT_USERNAME`, `MQTT_PASSWORD`: 서버 전용 설정. 운영은 구독 전용 계정을 사용하고 비밀번호는 명령행/URL/공개 설정에 넣지 않음.
+- `MQTT_CONFIG_FILE`: 선택적 서버 비공개 JSON 경로. mqtt_password 및 선택적 mqtt_username을 읽음. 환경변수가 우선. 원본 파일을 수정/복사하지 않음.
+- `MQTT_DEVICE_ID`: 기본 e072a1e79cd0 (현재 정상 교체 보드). 다른 정상 장비 사용 시 변경.
+- `MQTT_CA_FILE`: 선택적 신뢰 CA 파일 (DER 또는 PEM). 지정하지 않으면 OS 인증서 저장소 사용. 인증서 검증을 끄지 않음.
 - `DORMDRY_ALLOWED_ORIGIN`: 기본 https://macaronmashijjyeo.github.io (경로/끝 슬래시 제외).
 - `PORT`: 기본 8787. bind는 localhost 고정.
 
@@ -27,6 +28,24 @@
 이 서버 코드는 애플리케이션 MQTT publish를 하지 않습니다. 인증서·호스트 검증을 끄지 않습니다.
 상태 API 응답은 장비 ID(dryer-1)/분류 상태/서버 수신 시각만 포함합니다.
 원시 가속도·비밀번호·boot_id는 공개하지 않습니다.
+
+## 로컬 실행과 운영 배포 준비
+
+저장소 루트에서, YOUR_MQTT_USER를 실제 서버 계정으로 바꿔 실행합니다.
+
+```bash
+../esp32-ble-wifi/.venv/bin/python gateway/run.py --config ../esp32-ble-wifi/device_config.json --username YOUR_MQTT_USER --device e072a1e79cd0 --ca ../esp32-ble-wifi/emqx-ca.der --port 8787
+```
+
+- 로컬 확인: http://127.0.0.1:8787/api/status
+- 비밀번호를 명령행에 넣는 옵션은 없음. 로그/응답에 자격증명 출력 없음.
+- 정상 패킷의 실제 수신 시각만 observedAt으로 사용. 판별 전에는 unknown, 30초 이상 미수신/연결 해제 시 offline.
+- 다른 장치 ID, 보관된 메시지, 중복 seq, 이미 종료된 boot 세션은 수신 시각을 갱신하지 않음.
+- 제어 토픽 발행 없음. 공개 API는 신호 원본을 저장/노출하는 수집 도구와 별도임.
+- 환경변수 `.env` 파일은 자동 로드하지 않음. systemd 또는 서버 비밀 설정으로 주입.
+
+Linux 서비스/Caddy 예제와 남은 공개 연결 조건은 [deploy/README.md](deploy/README.md)를 참고하세요.
+**현재 공개 사이트의 snapshotUrl은 아직 null이며, 이 준비만으로 사이트가 연결되지는 않습니다.**
 
 ## 판별기 교체
 
