@@ -1,6 +1,6 @@
 # DormDry 검증 결과
 
-## 3D 세탁실을 스캔 메시로 교체 (브랜치 `feat/target-dryer-photo`, 미배포)
+## 3D 세탁실을 스캔 메시로 교체 (커밋 `4d3c304`, 2026-12-12 배포)
 
 - 사용자 피드백 "스플래팅이 너무 지직거린다"로, 사용자가 만든 Scaniverse 메시 `서천동.glb`(12.8MB, 점 90,675·삼각형 163,262, 8192² JPEG 1장, 확장 없음)로 배경 교체.
   같은 시점 비교에서 메시는 깜빡임·흐림 없이 선명. 렌더링 부담도 스플랫 51만 개보다 작음(헤드리스 3D 테스트 약 40초 → 3초).
@@ -21,7 +21,16 @@
 
 ---
 
-## 대상 건조기 정면 사진과 진동 (브랜치 `feat/target-dryer-photo`, 미배포)
+### 병합과 배포 (2026-12-12)
+
+- 사용자 승인 후 `main`을 `4d3c304`로 fast-forward 병합(origin/main `c329e37`에서 변경 없음). `npm test` 22, `npm run test:gateway` OK, `npm run test:browser` 14 재통과 후 push.
+- GitHub Pages 빌드 `built 4d3c304`. 공개 URL의 `index.html`, `lab.html`, `app/*.mjs` 6개, `app/styles.css`, `app-config.json`, `dryer.glb`, `assets/laundry-room.glb`, `assets/target-dryer-front.jpg` 13개 파일이 HTTP 200이고 로컬 `main`과 바이트 동일. 이전 `assets/laundry-room.spz`는 404.
+- 공개 URL 확인(headless Chromium, 390×844): 스크롤 전 스캔 요청 0건·후 1건, 대상 사진 1건, 스플랫·`dryer.glb` 요청 0건, `data-target-model=photo`,
+  대상 면 2,561개 잘림, 시뮬레이션 작동 중 `data-motion=vibrating`, WebSocket 0건, GET 외 요청 0건, 페이지 오류 0건.
+
+---
+
+## 대상 건조기 정면 사진과 진동 (커밋 `4d3c304`, 2026-12-12 배포)
 
 - 처음에는 사용자 제공 Meshy AI 모델(OBJ)로 대상을 바꾸고 드럼을 돌렸으나, 사용자 피드백("비주얼이 별로, 돌아가는 것 말고 진동")으로 교체.
   AI 모델 파일과 드럼 코드는 커밋 전에 제거.
