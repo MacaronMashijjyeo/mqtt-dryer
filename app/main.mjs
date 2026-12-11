@@ -184,7 +184,7 @@ function loadViewer() {
 }
 $('load3d').addEventListener('click', loadViewer);
 if (navigator.connection?.saveData === true) {
-  setText($('modelNote'), '데이터 절약 모드라 3D 세탁실(약 11MB)을 자동으로 불러오지 않아요.');
+  setText($('modelNote'), '데이터 절약 모드라 3D 세탁실(약 7MB)을 자동으로 불러오지 않아요.');
   $('load3d').hidden = false;
 } else if ('IntersectionObserver' in window) {
   const observer = new IntersectionObserver(entries => {
