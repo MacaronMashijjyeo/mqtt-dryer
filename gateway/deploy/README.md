@@ -1,4 +1,7 @@
-# DormDry API 배포 준비 / 2026-12-11
+# DormDry API 초기 배포 준비 기록 / 2026-12-11 (f319c5f)
+
+이 문서의 ‘이번 작업’은 초기 로컬 API 준비 단계를 뜻합니다.
+후속 Mac 임시 HTTPS 연결의 현재 설정은 [LIVE_SERVICE.md](../../docs/LIVE_SERVICE.md)를 참고하세요.
 
 ## 이번에 확인한 범위
 

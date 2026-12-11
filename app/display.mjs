@@ -46,7 +46,7 @@ const SENSOR_TEXT = {
   unconfigured: 'API 미연결',
   connecting: '확인 중',
   'api-error': '서버 응답 없음',
-  'no-data': '수신 기록 없음',
+  'no-data': 'API 연결됨 · 센서 대기',
   'signal-lost': '끊김',
   undetermined: '연결됨',
 };
@@ -55,7 +55,7 @@ const UNKNOWN_MESSAGE = {
   unconfigured: '실제 센서 API가 아직 연결되지 않았어요. 상태를 추측해서 보여주지 않아요.',
   connecting: '서버에서 최신 상태를 확인하고 있어요.',
   'api-error': '상태 서버에 연결할 수 없어요. 오래된 정보를 확정해서 보여주지 않아요.',
-  'no-data': '대상 건조기의 센서 신호를 아직 받지 못했어요.',
+  'no-data': '상태 서버에 연결됐어요. 센서가 데이터를 보내면 작동 상태를 표시해요.',
   'signal-lost': '센서 신호가 30초 넘게 들어오지 않았어요. 오래된 정보를 확정해서 보여주지 않아요.',
   undetermined: '센서 신호는 들어오지만 작동 여부를 아직 판단하지 못했어요.',
 };
@@ -87,7 +87,7 @@ function badgeFor(key, reason, trust, simulation) {
     case 'connecting': return {tone: 'muted', text: 'CONNECTING', label: '연결 확인 중'};
     case 'undetermined': return {tone: 'live', text: 'LIVE', label: '센서 신호 수신 중'};
     case 'api-error': return {tone: 'lost', text: 'SERVER ERROR', label: '상태 서버 응답 없음'};
-    case 'no-data': return {tone: 'lost', text: 'NO SIGNAL', label: '센서 신호 없음'};
+    case 'no-data': return {tone: 'muted', text: 'SENSOR WAIT', label: 'API 연결됨 · 센서 수신 대기'};
     default: return {tone: 'lost', text: 'SIGNAL LOST', label: '센서 신호 끊김'};
   }
 }

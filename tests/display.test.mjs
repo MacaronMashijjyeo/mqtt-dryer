@@ -146,7 +146,7 @@ test('relative time and duration formatting', () => {
 
 test('room layout: four stacked columns, only the leftmost dryer is monitored', () => {
   assert.equal(COLUMNS.length, 4); assert.equal(UNMONITORED_DRYERS.length, 3);
-  assert.equal(COLUMNS[0].dryer.id, ROOM.targetId); assert.equal(ROOM.floor, '5F');
+  assert.equal(COLUMNS[0].dryer.id, ROOM.targetId); assert.equal(ROOM.floor, 'MODEL');
   assert.ok(COLUMNS.every(c => c.washer.monitored === false));
   // The target ID must be one the existing data contract accepts.
   const result = normalizeSnapshot({schema: 1, source: 'real', machines: [{id: ROOM.targetId, state: 'running', observedAt: at(0)}]}, now);

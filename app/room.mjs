@@ -1,14 +1,11 @@
-// Physical layout of the 5F laundry room. Front view, counted from the left.
-// Each column is one washer with one dryer stacked on top of it.
-// Only the leftmost dryer is the project's monitoring target; the public API
-// calls it dryer-1. This mapping is the plan, not something the code can
-// guarantee: confirm which sensor is fitted to which dryer after installation
-// (docs/API_PROPOSAL.md §7).
+// Illustrative room layout, not a measured physical installation map.
+// The marked model slot represents the sensor-equipped prototype (dryer-1).
+// Its position in the diagram is not a claim about the actual dryer's location.
 export const ROOM = Object.freeze({
-  name: '기숙사 5층 세탁실',
-  floor: '5F',
+  name: '기숙사 건조기 모니터',
+  floor: 'MODEL',
   targetId: 'dryer-1',
-  targetName: '가장 왼쪽 건조기',
+  targetName: '센서 부착 건조기',
 });
 
 const ORDINALS = ['첫', '두', '세', '네'];

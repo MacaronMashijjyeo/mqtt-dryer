@@ -45,7 +45,7 @@
 - 환경변수 `.env` 파일은 자동 로드하지 않음. systemd 또는 서버 비밀 설정으로 주입.
 
 Linux 서비스/Caddy 예제와 남은 공개 연결 조건은 [deploy/README.md](deploy/README.md)를 참고하세요.
-**현재 공개 사이트의 snapshotUrl은 아직 null이며, 이 준비만으로 사이트가 연결되지는 않습니다.**
+현재 app-config.json에는 Mac 임시 HTTPS API 주소를 설정했습니다. 실행·종료·주소 갱신과 Pages 배포 확인은 [docs/LIVE_SERVICE.md](../docs/LIVE_SERVICE.md)를 참고하세요. 이 로컬 실행 명령만으로 Pages 설정이 자동 갱신되지는 않습니다.
 
 ## 오늘 측정한 건조기용 판별기
 

@@ -76,7 +76,7 @@ API는 schema=1을 유지하며 프로토타입 활성 시에만 기기별 class
 
 ## 다음 공개 연결
 
-공개 HTTPS 주소/구독 전용 계정/현재 측정 대상 UI 매핑은 여전히 필요합니다.
-app-config.json은 아직 snapshotUrl=null이고, main/Pages에 배포하지 않았습니다.
-실제 수신 API를 연결할 때 지금 측정한 장비를 기존 ‘5층 왼쪽 건조기’라고 확인 없이 표시하면 안 됩니다.
-별도 API 배포 준비는 gateway/deploy/README.md 참고.
+후속 작업으로 Mac 임시 HTTPS API를 app-config.json에 설정하고, 화면 대상 이름을 센서 부착 건조기로 변경했습니다.
+현재 실행·종료·배포 확인은 LIVE_SERVICE.md 참고. 공개 웹에 별도 검증 안내 배너는 표시하지 않습니다.
+상시 운영용 구독 전용 계정/고정 주소와 다른 부착 조건의 기준 확인은 별도입니다.
+별도 Linux API 배포 준비는 gateway/deploy/README.md 참고.

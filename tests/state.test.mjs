@@ -71,5 +71,8 @@ test('public application has no MQTT client, account or publish functions',()=>{
     const text=readFileSync(new URL('../app/'+file,import.meta.url),'utf8');
     assert.ok(!text.includes('.publish('),file);assert.ok(!text.includes('mqtt.connect('),file);assert.ok(!text.includes('led-remote'),file);
   }
-  assert.deepEqual(JSON.parse(readFileSync(new URL('../app-config.json',import.meta.url))),{schema:1,snapshotUrl:null});
+  const config=JSON.parse(readFileSync(new URL('../app-config.json',import.meta.url)));
+  assert.deepEqual(Object.keys(config).sort(),['schema','snapshotUrl']);
+  assert.equal(config.schema,1);
+  assert.equal(safeSnapshotURL(config.snapshotUrl),config.snapshotUrl);
 });

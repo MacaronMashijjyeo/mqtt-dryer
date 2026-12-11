@@ -1,6 +1,8 @@
 import {test, expect} from '@playwright/test';
 
 async function appWithout3D(page) {
+  // Unit/browser fixtures never depend on the currently deployed live endpoint.
+  await page.route('**/app-config.json',route=>route.fulfill({json:{schema:1,snapshotUrl:null}}));
   await page.route('**/viewer.mjs',route=>route.abort());
   await page.route('https://fonts.googleapis.com/**',route=>route.abort());
   await page.route('https://cdn.jsdelivr.net/gh/orioncactus/**',route=>route.abort());
@@ -22,7 +24,7 @@ test('mobile public app: target-centred layout, honest default, explicit simulat
   await appWithout3D(page);
   await page.goto('/');
   await expect(page).toHaveTitle(/DormDry/);
-  await expect(page.locator('.place')).toHaveText('기숙사 5층 세탁실');
+  await expect(page.locator('.place')).toHaveText('기숙사 건조기 모니터');
   await expect(page.locator('#sourceBadgeText')).toHaveText('NOT CONNECTED');
   await expect(page.locator('#stateLabel')).toHaveText('확인 불가');
   await expect(page.locator('#statusCard')).toHaveAttribute('data-state','unknown');

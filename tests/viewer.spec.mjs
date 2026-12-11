@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 // Serve the same pinned Three.js version locally for a network-independent
 // graphics test. Unlike the lab regression, this uses real Three.js/WebGL.
 async function localThree(page) {
+  await page.route('**/app-config.json',route=>route.fulfill({json:{schema:1,snapshotUrl:null}}));
   await page.route('https://cdn.jsdelivr.net/npm/three@0.180.0/**',async route=>{
     const suffix=new URL(route.request().url()).pathname.split('/three@0.180.0/')[1];
     const body=await readFile(new URL('../node_modules/three/'+suffix,import.meta.url));

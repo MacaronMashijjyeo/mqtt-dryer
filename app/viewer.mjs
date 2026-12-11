@@ -138,7 +138,7 @@ export async function mountViewer(container, {onProgress} = {}) {
     }
     resizeObserver = new ResizeObserver(frame);
     resizeObserver.observe(container);
-    renderer.domElement.setAttribute('aria-label', '5층 세탁실 3D 모델 (보기 전용). 가장 왼쪽 위 건조기가 대상입니다.');
+    renderer.domElement.setAttribute('aria-label', '세탁실 대표 3D 모형 (보기 전용). 표시된 건조기가 센서 부착 대상입니다.');
     container.append(renderer.domElement);
     frame();
 
