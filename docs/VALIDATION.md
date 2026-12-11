@@ -1,6 +1,6 @@
 # DormDry 검증 결과
 
-## 3D 세탁실 실사 촬영본 교체 (브랜치 `feat/splat-laundry-room`, 미배포)
+## 3D 세탁실 실사 촬영본 교체 (커밋 `becb7fe`, 2026-12-11 배포)
 
 기준: `main` `51f7cb4`(백엔드 측 임시 API 연결·대상 표기 변경 포함) 위에서 작업.
 
@@ -35,6 +35,14 @@
   테스트는 패널을 화면 밖으로 스크롤해 렌더링을 멈춘 상태에서 상태 연동을 확인함. 화면 확인은 GPU가 있는 브라우저 패널에서 함.
   메움 막을 더한 뒤(51만 개) 한 번의 프레임이 더 느려져 이 테스트만 제한 시간을 150초로 늘림(로컬 실행은 약 30~60초).
 - 브라우저 패널(실제 GPU) 확인: 375px·360px 모바일, 1280px 데스크톱. 확인 불가(주황)·작동 중(빨강)·작동 중 아님(무채색) 색, 가로 넘침 없음.
+
+### 병합과 배포 (2026-12-11)
+
+- 사용자 승인 후 `main`을 `becb7fe`로 fast-forward 병합(origin/main `51f7cb4`에서 변경 없음). `npm test` 22, `npm run test:gateway` 61, `npm run test:browser` 13 재통과 후 push.
+- GitHub Pages 빌드 `built becb7fe`. 공개 URL의 `index.html`, `lab.html`, `app/*.mjs` 5개, `app/styles.css`, `app-config.json`, `dryer.glb`, `assets/laundry-room.spz` 11개 파일이 HTTP 200이고 로컬 `main`과 바이트 동일.
+  Spark 2.4.0(jsDelivr `spark.module.min.js`) HTTP 200.
+- 공개 URL 확인(headless Chromium, 390×844): 장소 "기숙사 5층 세탁실", 대상 "2단 타워 옆 건조기", 스크롤 전 SPZ 요청 0건·후 1건, GLB 0건,
+  스플랫 516,147개 로드, 시뮬레이션 작동 중 연동, WebSocket 0건, GET 외 요청 0건, 페이지 오류 0건. 브라우저 패널(실제 GPU)에서 정면 시점 화면 확인.
 
 ### 미검증 / 다음 단계
 
