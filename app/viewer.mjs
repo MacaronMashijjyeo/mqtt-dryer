@@ -351,7 +351,13 @@ export async function mountViewer(container, {onProgress} = {}) {
       projected.copy(tagAnchor).project(camera);
       const visible = projected.z < 1 && Math.abs(projected.x) < 1.05 && Math.abs(projected.y) < 1.05;
       tag.hidden = !visible;
-      tag.style.left = `${(projected.x + 1) / 2 * container.clientWidth}px`;
+      // Keep the tag inside the panel on narrow screens; its pointer still
+      // aims at the real spot.
+      const tagX = (projected.x + 1) / 2 * container.clientWidth;
+      const half = tag.offsetWidth / 2;
+      const tagLeft = THREE.MathUtils.clamp(tagX, half + 6, Math.max(half + 6, container.clientWidth - half - 6));
+      tag.style.left = `${tagLeft}px`;
+      tag.style.setProperty('--point', `${THREE.MathUtils.clamp(tagX - tagLeft, 8 - half, half - 8)}px`);
       tag.style.top = `${(1 - projected.y) / 2 * container.clientHeight}px`;
       home.hidden = Math.abs(angleTo(view.yaw, HOME.yaw)) < 0.25 && Math.abs(view.pitch - HOME.pitch) < 0.2;
     }

@@ -4,8 +4,9 @@
      (2 px checkers) and pixel-drawn assets (assets/pixel/*.svg, made by
      tools/pixel_svg.mjs and shown at 2x), never from gradients, blur or glow.
    - Hard 2 px outlines and 4 px offset shadows, square corners.
-   - Pixel type Galmuri11 only at 12 / 24 / 36 / 48 px (its 12 px grid
-     times a whole number), so every glyph pixel lands on whole screen pixels.
+   - Type is Neo둥근모, a revival of the DOS-era 둥근모 font that PC통신
+     programs such as 이야기 used. It is drawn on a 16 px grid, so it is only
+     used at 16 / 32 / 48 px, without letter spacing or synthetic bold.
    State colours: red RUNNING / grey NOT RUNNING / amber UNKNOWN. No green
    is used for any state: "not running" must never read as "free to use". */
 :root {
@@ -30,9 +31,9 @@
   --idle-ink: #d3d7de;
   --unk: #f2a93b;
 
-  font-family: Galmuri11, 'Apple SD Gothic Neo', 'Malgun Gothic', monospace;
-  font-size: 12px;
-  line-height: 20px;
+  font-family: NeoDunggeunmo, 'Apple SD Gothic Neo', 'Malgun Gothic', monospace;
+  font-size: 16px;
+  line-height: 24px;
   color: var(--p);
   background: var(--k);
   -webkit-text-size-adjust: 100%;
@@ -78,7 +79,7 @@ b { font-weight: inherit; }
   background: var(--yellow); color: var(--k); border-bottom: 2px solid var(--k);
 }
 .sim-bar p { display: flex; flex-wrap: wrap; column-gap: 8px; }
-.sim-bar strong { font-weight: 700; }
+.sim-bar strong { font-weight: 400; }
 .sim-bar strong::before { content: '▶ '; }
 .sim-bar button { flex-shrink: 0; }
 
@@ -103,7 +104,7 @@ b { font-weight: inherit; }
 .shell::after { right: 0; transform: scaleX(-1); }
 
 .silk { color: var(--p); pointer-events: none; }
-.silk-pins-l, .silk-pins-r { position: absolute; top: 31px; width: 28px; line-height: 26px; text-align: center; display: none; }
+.silk-pins-l, .silk-pins-r { position: absolute; top: 31px; width: 32px; line-height: 26px; text-align: center; display: none; }
 .silk-pins-l { left: 18px; }
 .silk-pins-r { right: 18px; }
 
@@ -114,7 +115,7 @@ b { font-weight: inherit; }
   padding: 4px 0; color: var(--p);
 }
 .title-id { min-width: 0; }
-.brand { display: block; font-size: 24px; line-height: 28px; font-weight: 700; text-decoration: none; color: var(--p); text-shadow: 2px 2px 0 var(--k); }
+.brand { display: block; font-size: 32px; line-height: 36px; text-decoration: none; color: var(--p); }
 .place { color: var(--p2); }
 
 .source-badge {
@@ -154,7 +155,7 @@ section { scroll-margin-top: 48px; }
   background:
     linear-gradient(var(--p), var(--p)) 0 0 / 100% calc(100% - 4px) no-repeat,
     repeating-conic-gradient(var(--k) 0 25%, var(--p) 0 50%) 0 100% / 4px 4px repeat-x;
-  color: var(--k); font-weight: 700;
+  color: var(--k);
 }
 .win-title::before {
   content: ''; flex: none; width: 18px; height: 18px;
@@ -196,7 +197,7 @@ section { scroll-margin-top: 48px; }
 /* ---------- laundry room: silkscreen footprint ---------- */
 .room-stage {
   --unit-h: clamp(84px, 24vw, 116px);
-  position: relative; overflow: hidden;
+  position: relative; overflow: hidden; container-type: inline-size;
   display: flex; align-items: flex-end; gap: 6px;
   padding: 48px 8px 12px;
   border: 2px solid var(--k);
@@ -223,17 +224,19 @@ section { scroll-margin-top: 48px; }
   position: relative; display: block; width: min(56%, 52px); aspect-ratio: 1; margin: 14% 0 auto; clip-path: var(--oct);
 }
 .unit .door::before { content: ''; position: absolute; inset: 2px; clip-path: var(--oct); background: var(--n); }
-.unit::before { content: attr(data-ref); position: absolute; top: 2px; left: 4px; z-index: 1; color: var(--l); display: none; }
 
 .unit.other { border: 2px solid var(--l); }
 .unit.other .panel { border-bottom: 2px solid var(--l); }
 .unit.other .door { width: min(44%, 40px); margin-top: 16%; background: var(--l); }
 .tower .unit.other .door { width: min(34%, 32px); margin-top: 4%; }
-.off-label { position: absolute; bottom: 2px; color: var(--l); white-space: nowrap; }
+/* "대상 외" only where every unit has room for it on one line; screen readers always get it */
+.off-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@container (min-width: 400px) {
+  .off-label { bottom: 2px; left: 0; right: 0; width: auto; height: auto; overflow: visible; clip: auto; color: var(--l); text-align: center; }
+}
 
 /* the target: a black package in the state colour */
 .dryer.target { z-index: 1; overflow: visible; background: var(--c); border: 2px solid var(--state); box-shadow: 4px 4px 0 var(--k); }
-.dryer.target::before { color: var(--s); }
 .dryer.target .panel { border-bottom: 2px solid var(--e); }
 .dryer.target .door { background: var(--state); }
 .dryer.target .door::before { inset: 4px; background: #050506; }
@@ -246,11 +249,15 @@ section { scroll-margin-top: 48px; }
 @keyframes tumble { to { transform: rotate(360deg); } }
 
 .target-tag {
-  position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-70%); z-index: 2;
+  /* Centred over the target and lifted above the taller tower, so it never
+     covers a neighbour at any width; a leader line drops to the target. */
+  --lift: calc(var(--unit-h) * .6 + 14px);
+  position: absolute; bottom: calc(100% + var(--lift)); left: 50%; transform: translateX(-50%); z-index: 2;
   display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
   padding: 0 6px; background: var(--yellow); color: var(--k); border: 2px solid var(--k);
 }
-.target-tag::after { content: ''; position: absolute; top: 100%; left: 70%; width: 8px; height: 6px; margin-left: -4px; background: var(--k); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.target-tag::before { content: ''; position: absolute; top: 100%; left: 50%; width: 2px; height: calc(var(--lift) - 4px); margin-left: -1px; background: var(--yellow); }
+.target-tag::after { content: ''; position: absolute; top: calc(100% + var(--lift) - 4px); left: 50%; width: 10px; height: 6px; margin-left: -5px; background: var(--yellow); clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .target-tag i { width: 6px; height: 6px; background: var(--state); outline: 2px solid var(--k); }
 
 
@@ -268,7 +275,7 @@ section { scroll-margin-top: 48px; }
 .target-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .source-tag { padding: 0 6px; background: var(--p); color: var(--c); }
 .state-heading { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
-.state-heading h1 { font-size: 36px; line-height: 44px; font-weight: 700; color: var(--state-ink); text-shadow: 3px 3px 0 var(--k); }
+.state-heading h1 { font-size: 32px; line-height: 40px; font-weight: 400; color: var(--state-ink); }
 .status-card .state-dot { width: 20px; height: 20px; }
 
 .facts { display: grid; grid-template-columns: auto 1fr; margin-top: 14px; }
@@ -316,14 +323,14 @@ section { scroll-margin-top: 48px; }
   display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
   padding: 0 6px; background: var(--yellow); color: var(--k); border: 2px solid var(--k);
 }
-.twin-tag::after { content: ''; position: absolute; top: 100%; left: 50%; width: 8px; height: 6px; margin-left: -4px; background: var(--k); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.twin-tag::after { content: ''; position: absolute; top: 100%; left: calc(50% + var(--point, 0px)); width: 8px; height: 6px; margin-left: -4px; background: var(--k); clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .twin-tag i { width: 6px; height: 6px; background: var(--state); outline: 2px solid var(--k); }
 .twin-tag[hidden], .twin-home[hidden], .twin-hint[hidden] { display: none; }
 .twin-home { position: absolute; z-index: 3; right: 10px; bottom: 10px; }
 .twin-home::before { content: '◀ '; }
 .twin-hint {
-  position: absolute; z-index: 2; left: 50%; bottom: 10px; transform: translateX(-50%); pointer-events: none;
-  padding: 0 8px; background: var(--k); color: var(--p); white-space: nowrap;
+  position: absolute; z-index: 2; left: 10px; right: 10px; bottom: 10px; width: fit-content; margin: 0 auto; pointer-events: none;
+  padding: 0 8px; background: var(--k); color: var(--p); text-align: center;
 }
 .twin-hint::before { content: '◀▶ '; color: var(--yellow); }
 
@@ -331,7 +338,7 @@ section { scroll-margin-top: 48px; }
 .legend { display: grid; gap: 12px; }
 .legend li { display: flex; gap: 10px; align-items: flex-start; }
 .legend .state-dot { margin-top: 2px; }
-.legend strong { font-weight: 700; color: var(--state-ink); }
+.legend strong { font-weight: 400; color: var(--state-ink); }
 .legend p, .guide details p { color: var(--p2); }
 .guide details {
   margin-top: 12px; padding-top: 10px;
@@ -360,7 +367,7 @@ footer {
 }
 .prompt { margin-bottom: 8px; }
 .prompt i { display: inline-block; width: 8px; height: 14px; vertical-align: -2px; background: var(--p); animation: blink 1s steps(1) infinite; }
-footer .brand.small { font-size: 24px; line-height: 28px; font-weight: 700; color: var(--p); }
+footer .brand.small { font-size: 32px; line-height: 36px; color: var(--p); }
 footer p { color: var(--p2); }
 footer a { margin-top: 4px; color: var(--cyan); }
 footer span { color: var(--l); }
@@ -370,8 +377,6 @@ footer span { color: var(--l); }
 @media (min-width: 600px) {
   .shell { margin-top: 24px; padding-left: 52px; padding-right: 52px; }
   .silk-pins-l, .silk-pins-r { display: block; }
-  .unit::before { display: block; }
-  .tower .unit::before { display: none; }
 }
 @media (min-width: 900px) {
   .shell { padding-left: 68px; padding-right: 68px; }
@@ -391,7 +396,7 @@ footer span { color: var(--l); }
   .side { grid-column: 2; grid-row: 1 / 6; position: sticky; top: 24px; }
   [data-mode="simulation"] .side { top: 56px; }
   .mode-switch { grid-template-columns: auto auto; justify-content: start; gap: 4px 16px; }
-  .state-heading h1 { font-size: 48px; line-height: 56px; text-shadow: 4px 4px 0 var(--k); }
+  .state-heading h1 { font-size: 48px; line-height: 56px; }
   .viewer { height: 380px; }
 }
 

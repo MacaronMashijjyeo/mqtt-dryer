@@ -5,7 +5,7 @@ async function appWithout3D(page) {
   await page.route('**/app-config.json',route=>route.fulfill({json:{schema:1,snapshotUrl:null}}));
   await page.route('**/viewer.mjs',route=>route.abort());
   await page.route('https://fonts.googleapis.com/**',route=>route.abort());
-  await page.route('https://cdn.jsdelivr.net/npm/galmuri@*/**',route=>route.abort());
+  await page.route('https://cdn.jsdelivr.net/gh/neodgm/**',route=>route.abort());
 }
 const realApi=async(page,machines,status=200)=>{
   await page.route('**/app-config.json',route=>route.fulfill({json:{schema:1,snapshotUrl:'https://status.example/api/status'}}));
@@ -176,6 +176,26 @@ test('layout: data mode then status first on mobile; desktop left column has no 
   expect(b.status.x).toBeGreaterThan(b.demo.x+b.demo.width);
   expect(await noOverflow(page)).toBe(true);
   await page.screenshot({path:'test-results/dormdry-desktop.png',fullPage:true});
+});
+
+test('responsive: nothing spills sideways and the room map tag never covers a neighbour, 280-1600px',async({page})=>{
+  await appWithout3D(page);
+  await page.goto('/');
+  for(const width of [280,320,375,480,600,768,899,900,1024,1280,1600]){
+    await page.setViewportSize({width,height:900});
+    expect(await noOverflow(page),`page overflow at ${width}px`).toBe(true);
+    const r=await page.evaluate(()=>{
+      const R=e=>e.getBoundingClientRect();
+      const stage=R(document.querySelector('#roomMap')),tag=R(document.querySelector('.target-tag')),target=R(document.querySelector('.dryer.target'));
+      const hit=(a,b)=>a.left<b.right-.5&&b.left<a.right-.5&&a.top<b.bottom-.5&&b.top<a.bottom-.5;
+      return {inside:tag.left>=stage.left&&tag.right<=stage.right&&tag.top>=stage.top,
+        covers:[...document.querySelectorAll('.unit.other')].some(u=>hit(R(u),tag)),
+        offCentre:Math.abs((tag.left+tag.right)/2-(target.left+target.right)/2)};
+    });
+    expect(r.inside,`tag inside the map at ${width}px`).toBe(true);
+    expect(r.covers,`tag clear of other machines at ${width}px`).toBe(false);
+    expect(r.offCentre,`tag centred on the target at ${width}px`).toBeLessThan(1);
+  }
 });
 
 const threeStub=`

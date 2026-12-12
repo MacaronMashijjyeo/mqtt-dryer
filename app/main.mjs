@@ -20,7 +20,6 @@ let viewer = null;
 function buildUnit(machine, index) {
   const element = document.createElement('div');
   element.className = 'unit' + (machine.monitored ? ' dryer target' : ' other');
-  element.dataset.ref = `M${index}`; // silkscreen designator, drawn by CSS only
   element.style.flexGrow = String(machine.width);
   element.innerHTML = '<span class="panel"></span><span class="door"><span class="drum"></span></span>';
   const label = document.createElement('span');
