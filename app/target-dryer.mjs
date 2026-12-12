@@ -56,16 +56,18 @@ export async function loadTargetDryer({photoUrl, size}) {
   const glowMap = glowTexture();
   const glow = new THREE.Mesh(
     new THREE.PlaneGeometry(size.x / (1 - glowMap.pad * 2), size.y / (1 - glowMap.padY * 2)),
-    new THREE.MeshBasicMaterial({map: glowMap.texture, transparent: true, depthWrite: false}));
-  // 3 cm proud of the face so the neighbours' ragged scanned edges cannot cut into it.
+    new THREE.MeshBasicMaterial({map: glowMap.texture, transparent: true, depthWrite: false, depthTest: false}));
+  // 3 cm proud of the face and drawn over everything: nothing stands between the
+  // viewer and the target, so no scanned scrap (shelf rim, neighbours' edges) may cover it.
   glow.position.z = size.z / 2 + 0.03;
   glow.renderOrder = 5;
 
-  // Dark socket just behind the front, a little wider than the dryer: the
-  // ragged edges where the scanned dryer was cut away read as a shadow gap.
-  const socket = new THREE.Mesh(new THREE.BoxGeometry(size.x + 0.08, size.y + 0.01, size.z),
+  // Dark socket just behind the front, a little wider than the dryer and up to
+  // the shelf rim 4 cm above it: the ragged edges where the scanned dryer was
+  // cut away read as a shadow gap.
+  const socket = new THREE.Mesh(new THREE.BoxGeometry(size.x + 0.08, size.y + 0.04, size.z),
     new THREE.MeshBasicMaterial({color: 0x26221f}));
-  socket.position.set(0, 0.005, -0.012);
+  socket.position.set(0, 0.02, -0.012);
 
   // The shaker carries the vibration so the anchor keeps the measured position.
   const shaker = new THREE.Group();

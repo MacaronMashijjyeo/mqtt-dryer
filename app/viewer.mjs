@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {loadTargetDryer} from './target-dryer.mjs';
+import {createGapFill} from './gap-fill.mjs';
 
 // 3D laundry room: a Scaniverse mesh of the real 5F laundry room
 // (assets/laundry-room.glb, texture resized by tools/room_glb.mjs). Its
@@ -188,7 +189,7 @@ function wallBand(mesh) {
 
 // Drop the scanned target dryer so the photo box can stand in its place:
 // everything inside its footprint and up to 20 cm in front of its face (door
-// ring, card reader, stickers), from 3 cm above the floor to its top. Any scan
+// ring, card reader, stickers), from just above the floor to the shelf rim. Any scan
 // piece left there would sit over the photo and stay put while the photo box
 // vibrates. The floor, the shelf rim above and the neighbours stay.
 function cutTarget(mesh) {
@@ -203,12 +204,17 @@ function cutTarget(mesh) {
     a.fromBufferAttribute(position, ia); b.fromBufferAttribute(position, ib); c.fromBufferAttribute(position, ic);
     d.copy(a).add(b).add(c).divideScalar(3).sub(TARGET.front);
     const x = d.dot(RIGHT), z = d.dot(FRONT), y = d.y;
-    // Close to the face start 3 cm up; further out start 10 cm up so an uneven scanned floor stays whole.
-    const floorClear = z < 0.06 ? 0.03 : 0.1;
+    // Right at the face start 1 cm up (the scanned floor curls up over the
+    // kick plate there), within 6 cm 3 cm up, further out 10 cm up so an
+    // uneven scanned floor stays whole.
+    const floorClear = z < 0.03 ? 0.01 : z < 0.06 ? 0.03 : 0.1;
     // In front (z > -10 cm) also clear 3 cm into the neighbours, so their ragged
     // scanned edges cannot cut into the state frame; the dark socket shows there.
     const halfWidth = TARGET.size.x / 2 + (z > -0.1 ? 0.03 : 0.005);
-    if (z > -TARGET.size.z - 0.05 && z < 0.2 && Math.abs(x) < halfWidth && y > floorClear && y < TARGET.size.y - 0.005) {
+    // In front also clear the 3.5 cm strip between its top and the shelf rim,
+    // where the scan smeared the top sticker; the socket shows there as shadow.
+    const top = TARGET.size.y + (z > -0.1 ? 0.035 : -0.005);
+    if (z > -TARGET.size.z - 0.05 && z < 0.2 && Math.abs(x) < halfWidth && y > floorClear && y < top) {
       removed++;
       continue;
     }
@@ -225,7 +231,9 @@ export async function mountViewer(container, {onProgress} = {}) {
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(CEILING_COLOR);
+    // No background: cracks in the scan stay transparent and gapFill paints them
+    // from the surrounding pixels.
+    const gapFill = createGapFill(renderer, CEILING_COLOR);
 
     const [gltf, dryer] = await Promise.all([
       new GLTFLoader().loadAsync(new URL('../assets/laundry-room.glb', import.meta.url).href, event => {
@@ -338,7 +346,7 @@ export async function mountViewer(container, {onProgress} = {}) {
       view.pitch += (view.aimPitch - view.pitch) * ease;
       // three.js cameras look down -z: yaw 0 here means looking towards +z.
       camera.rotation.set(view.pitch, view.yaw + Math.PI, 0);
-      renderer.render(scene, camera);
+      gapFill.render(scene, camera);
 
       projected.copy(tagAnchor).project(camera);
       const visible = projected.z < 1 && Math.abs(projected.x) < 1.05 && Math.abs(projected.y) < 1.05;
@@ -361,7 +369,7 @@ export async function mountViewer(container, {onProgress} = {}) {
 
     const dispose = () => {
       resizeObserver.disconnect(); visibilityObserver.disconnect();
-      renderer.setAnimationLoop(null); renderer.dispose();
+      renderer.setAnimationLoop(null); gapFill.dispose(); renderer.dispose();
     };
     addEventListener('pagehide', dispose, {once: true});
     return {
