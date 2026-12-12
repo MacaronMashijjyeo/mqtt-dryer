@@ -8,6 +8,24 @@ const $ = id => document.getElementById(id);
 const setText = (element, value) => { if (element.textContent !== value) element.textContent = value; };
 const setData = (element, key, value) => { if (element.dataset[key] !== value) element.dataset[key] = value; };
 
+// The status headline: a two-word English display line (decorative) and a
+// plain Korean sentence. #stateLabel keeps the short Korean label for
+// screen readers and tests. "Not running" never says the dryer is free.
+const HEADLINE = {
+  running: {words: ['In', 'motion.'], sentence: '건조기가 작동 중이에요.'},
+  'not-running': {words: ['At', 'rest.'], sentence: '건조기가 작동 중이 아니에요.'},
+  unknown: {words: ['No', 'signal.'], sentence: '건조기 상태를 확인할 수 없어요.'},
+};
+function renderHeadline(key) {
+  const head = HEADLINE[key] ?? HEADLINE.unknown;
+  const display = $('stateDisplay');
+  if (display.dataset.key !== key) {
+    display.replaceChildren(...head.words.map(word => Object.assign(document.createElement('span'), {textContent: word})));
+    display.dataset.key = key;
+  }
+  setText($('stateSentence'), head.sentence);
+}
+
 let mode = 'real', machines = emptyMachines(), epoch = 0;
 let source = new RealSource(null), configured = false, configError = false;
 let polling = false, nextPoll = 0, received = false, apiError = false;
@@ -20,7 +38,6 @@ let viewer = null;
 function buildUnit(machine, index) {
   const element = document.createElement('div');
   element.className = 'unit' + (machine.monitored ? ' dryer target' : ' other');
-  element.style.flexGrow = String(machine.width);
   element.innerHTML = '<span class="panel"></span><span class="door"><span class="drum"></span></span>';
   const label = document.createElement('span');
   if (machine.monitored) {
@@ -67,6 +84,7 @@ function render() {
 
   for (const element of [$('statusCard'), $('roomMap'), $('twinState'), $('viewer')]) setData(element, 'state', view.key);
   setText($('stateLabel'), view.label);
+  renderHeadline(view.key);
   setText($('sourceTag'), view.source);
   setText($('twinState'), view.label);
 

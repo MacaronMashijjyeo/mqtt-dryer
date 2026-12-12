@@ -179,7 +179,7 @@ test('layout: data mode then status first on mobile; desktop left column has no 
   await page.screenshot({path:'test-results/dormdry-desktop.png',fullPage:true});
 });
 
-test('responsive: nothing spills sideways and the room map tag never covers a neighbour, 280-1600px',async({page})=>{
+test('responsive: nothing spills sideways and the room map cells stay equal and apart, 280-1600px',async({page})=>{
   await appWithout3D(page);
   await page.goto('/');
   for(const width of [280,320,375,480,600,768,899,900,1024,1280,1600]){
@@ -187,15 +187,17 @@ test('responsive: nothing spills sideways and the room map tag never covers a ne
     expect(await noOverflow(page),`page overflow at ${width}px`).toBe(true);
     const r=await page.evaluate(()=>{
       const R=e=>e.getBoundingClientRect();
-      const stage=R(document.querySelector('#roomMap')),tag=R(document.querySelector('.target-tag')),target=R(document.querySelector('.dryer.target'));
+      const stage=R(document.querySelector('#roomMap')),units=[...document.querySelectorAll('#roomMap .unit')].map(R);
       const hit=(a,b)=>a.left<b.right-.5&&b.left<a.right-.5&&a.top<b.bottom-.5&&b.top<a.bottom-.5;
-      return {inside:tag.left>=stage.left&&tag.right<=stage.right&&tag.top>=stage.top,
-        covers:[...document.querySelectorAll('.unit.other')].some(u=>hit(R(u),tag)),
-        offCentre:Math.abs((tag.left+tag.right)/2-(target.left+target.right)/2)};
+      return {count:units.length,
+        inside:units.every(u=>u.left>=stage.left-.5&&u.right<=stage.right+.5&&u.top>=stage.top-.5&&u.bottom<=stage.bottom+.5),
+        overlap:units.some((a,i)=>units.some((b,k)=>k>i&&hit(a,b))),
+        sizeSpread:Math.max(...units.map(u=>u.width),...units.map(u=>u.height))-Math.min(...units.map(u=>u.width),...units.map(u=>u.height))};
     });
-    expect(r.inside,`tag inside the map at ${width}px`).toBe(true);
-    expect(r.covers,`tag clear of other machines at ${width}px`).toBe(false);
-    expect(r.offCentre,`tag centred on the target at ${width}px`).toBeLessThan(1);
+    expect(r.count).toBe(6);
+    expect(r.inside,`machines inside the map at ${width}px`).toBe(true);
+    expect(r.overlap,`machines apart at ${width}px`).toBe(false);
+    expect(r.sizeSpread,`equal square machines at ${width}px`).toBeLessThan(1);
   }
 });
 

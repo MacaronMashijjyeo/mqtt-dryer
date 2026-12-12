@@ -65,13 +65,15 @@
 
     <div class="side">
     <section id="statusCard" class="status-card" data-state="unknown" aria-labelledby="stateLabel">
-      <span class="pin1" aria-hidden="true"></span>
+      <span class="state-dot" aria-hidden="true"></span>
       <span class="chip-mark" aria-hidden="true">U1 DRY-01</span>
-      <p class="eyebrow">현재 상태</p>
+      <p class="eyebrow">CURRENT STATUS</p>
       <p class="target-line"><span>2단 타워 옆 건조기</span><span id="sourceTag" class="source-tag">실제 데이터</span></p>
       <div class="state-heading" aria-live="polite" aria-atomic="true">
-        <span class="state-dot" aria-hidden="true"></span>
-        <h1 id="stateLabel">확인 불가</h1>
+        <p id="stateDisplay" class="state-display" data-key="unknown" aria-hidden="true"><span>No</span><span>signal.</span></p>
+        <h1 id="stateLabel" class="sr-only">확인 불가</h1>
+        <p id="stateSentence" class="state-sentence">건조기 상태를 확인할 수 없어요.</p>
+        <img class="state-art" src="./assets/dryer-halftone.png" alt="" width="640" height="889" decoding="async">
       </div>
       <details class="facts-toggle">
         <summary>상세 정보</summary>

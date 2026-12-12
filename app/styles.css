@@ -175,21 +175,37 @@ section { scroll-margin-top: 56px; }
 .demo-controls p { margin-top: 8px; color: var(--ink-2); font-size: 14px; }
 
 /* ---------- status: the big heading ---------- */
-.status-card { position: relative; display: flex; flex-wrap: wrap; align-items: center; padding-bottom: 12px; }
-.pin1 { order: 0; width: 9px; height: 9px; margin-right: 10px; border-radius: 50%; background: var(--accent); }
+.status-card { position: relative; display: flex; flex-wrap: wrap; align-items: center; padding-bottom: 12px; container-type: inline-size; }
+.status-card > .state-dot { order: 0; width: 12px; height: 12px; margin-right: 12px; }
+/* no signal: an empty ring rather than a colour */
+.status-card[data-state="unknown"] > .state-dot { background: transparent; box-shadow: inset 0 0 0 2px var(--ink); }
 .chip-mark { order: 1; color: var(--ink); font-weight: 700; font-size: 13px; }
 .target-line { order: 2; display: contents; }
 .target-line > span:first-child { order: 2; margin-left: 10px; font-family: var(--mono); font-size: 13px; font-weight: 700; }
 .target-line > span:first-child::before { content: '/'; margin-right: 10px; color: var(--mute); font-weight: 500; }
 .source-tag { order: 3; margin-left: auto; padding: 1px 7px; border: 1px solid var(--ink); font-size: 11px; font-weight: 700; }
-.status-card .eyebrow { order: 4; width: 100%; margin-top: 22px; color: var(--mute); font-weight: 500; }
+.status-card .eyebrow { order: 4; width: 100%; margin-top: 26px; color: var(--mute); font-size: 13px; font-weight: 700; letter-spacing: .04em; }
 .status-card .eyebrow::before { content: '01 — '; }
-.state-heading { order: 5; width: 100%; display: flex; align-items: center; gap: 14px; margin-top: 8px; }
-.state-heading h1 {
-  font-size: clamp(52px, 17vw, 84px); line-height: .98; font-weight: 800; letter-spacing: -.055em;
-  color: var(--state-ink);
+/* headline: a huge two-word English line in ink, then the Korean sentence */
+.state-heading { order: 5; width: 100%; margin-top: 18px; display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 20px; }
+.state-display { grid-column: 1; grid-row: 1; align-self: end; }
+.state-sentence { grid-column: 1; grid-row: 2; }
+/* Halftone dryer drawing filling the right of the headline, from the
+   CURRENT STATUS line down to the sentence. Multiply lets its white drop
+   into the paper. Shown once the status area is wide enough. */
+.state-art { display: none; width: 100%; height: auto; mix-blend-mode: multiply; }
+@container (min-width: 440px) {
+  .state-heading { grid-template-columns: minmax(0, 1fr) 40%; }
+  /* rise by the CURRENT STATUS line (its height + the 18px gap) */
+  .state-art { display: block; grid-column: 2; grid-row: 1 / 3; align-self: start; margin-top: -38px; max-width: 420px; justify-self: end; }
+  .status-card .state-display { font-size: clamp(56px, 16cqi, 140px); }
 }
-.status-card .state-dot { width: 16px; height: 16px; align-self: center; }
+.state-display {
+  font-size: clamp(60px, 25vw, 116px); line-height: .86; font-weight: 800; letter-spacing: -.075em;
+  color: var(--ink); overflow-wrap: normal; word-break: normal;
+}
+.state-display span { display: block; }
+.state-sentence { margin-top: 16px; font-size: clamp(20px, 6.4vw, 26px); line-height: 1.3; font-weight: 800; letter-spacing: -.04em; color: var(--ink); }
 
 /* the supporting facts (last signal, sensor link, trust) fold away under the heading */
 .facts-toggle { order: 6; width: 100%; margin-top: 24px; border-top: 1px solid var(--soft); }
@@ -207,76 +223,63 @@ section { scroll-margin-top: 56px; }
 .facts[data-trust="delayed"] dd:last-child, .facts[data-trust="unavailable"] dd:last-child { color: var(--unk-ink); }
 .facts[data-trust="realtime"] dd:last-child { color: var(--live); }
 
-/* ---------- laundry room: outlined machines, the target filled ---------- */
+/* ---------- laundry room: equal square cells, the target filled ---------- */
+/* A 5-column grid: four machines under the shelf, the two-tier tower in the
+   last column. Every machine is the same square, so sizes read as positions,
+   not as measurements. --u is one cell (100cqi is the stage width). */
 .room-stage {
-  --unit-h: clamp(84px, 24vw, 116px);
   position: relative; overflow: hidden; container-type: inline-size;
-  display: flex; align-items: flex-end; gap: 6px;
-  padding: 48px 0 9px;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; align-items: end;
+  padding: 4px 0 9px;
   /* floor line */
   background: linear-gradient(var(--ink), var(--ink)) 0 100% / 100% 1px no-repeat;
 }
-.shelf-row { flex: 4.2 1 0; min-width: 0; display: flex; flex-direction: column; }
+.shelf-row, .row-units, .tower { display: contents; --u: calc((100cqi - 24px) / 5); }
 .shelf {
-  display: block; height: 20px; margin-bottom: 6px; border: 1px solid var(--ink);
+  grid-column: 1 / 5; grid-row: 1; display: block; height: 18px; border: 1px solid var(--ink);
   background: repeating-linear-gradient(-45deg, var(--ink) 0 1px, transparent 1px 6px);
 }
-.row-units { display: flex; align-items: flex-end; gap: 6px; height: var(--unit-h); }
-.tower { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.tower .unit { flex: none; height: calc(var(--unit-h) * .8); }
+.row-units .unit { grid-row: 2; }
+.row-units .unit:nth-child(1) { grid-column: 1; --no: '01'; }
+.row-units .unit:nth-child(2) { grid-column: 2; --no: '02'; }
+.row-units .unit:nth-child(3) { grid-column: 3; --no: '03'; }
+.row-units .unit:nth-child(4) { grid-column: 4; --no: '04'; }
+.tower .unit:nth-child(1) { grid-column: 5; grid-row: 1; --no: '05'; }
+.tower .unit:nth-child(2) { grid-column: 5; grid-row: 2; --no: '06'; }
 .unit {
-  position: relative; flex: 1 1 0; min-width: 0; height: 100%;
-  display: flex; flex-direction: column; align-items: center;
-  border: 1px solid var(--ink);
+  position: relative; min-width: 0; aspect-ratio: 1;
+  display: grid; place-items: center;
+  border: 1px solid #9a9893;
 }
-.row-units .unit:nth-child(-n+2) { height: 88%; }
-/* machine numbers, left to right then the tower top to bottom */
-.row-units .unit:nth-child(1) { --no: '01'; } .row-units .unit:nth-child(2) { --no: '02'; }
-.row-units .unit:nth-child(3) { --no: '03'; } .row-units .unit:nth-child(4) { --no: '04'; }
-.tower .unit:nth-child(1) { --no: '05'; } .tower .unit:nth-child(2) { --no: '06'; }
+.unit .panel { display: none; }
 .unit::before {
-  content: var(--no); position: absolute; top: 3px; left: 5px;
-  font-family: var(--mono); font-size: 10px; line-height: 1.2; font-weight: 700; color: var(--ink);
+  content: var(--no); position: absolute; top: 4px; left: 6px;
+  font-family: var(--mono); font-size: 10px; line-height: 1.2; font-weight: 700; color: #8a8983;
 }
-.unit .panel { width: 100%; height: 16%; flex: none; }
-.unit .door {
-  position: relative; display: block; width: min(56%, 52px); aspect-ratio: 1; margin: 12% 0 auto;
-  border: 1px solid var(--ink); border-radius: 50%;
-}
-.unit .door::before { content: ''; position: absolute; inset: 16%; border: 1px solid var(--ink); border-radius: 50%; }
-.unit.other .door { width: min(48%, 44px); opacity: .55; }
-.tower .unit.other .door { width: min(36%, 34px); margin-top: 2%; }
-/* "대상 외" only where every unit has room for it on one line; screen readers always get it */
+/* other machines: two thin grey rings */
+.unit .door { position: relative; display: block; width: 46%; aspect-ratio: 1; border: 1px solid #9a9893; border-radius: 50%; }
+.unit .door::before { content: ''; position: absolute; inset: 15%; border: 1px solid #b4b2ac; border-radius: 50%; }
+/* "대상 외" only where the cells are big enough; screen readers always get it */
 .off-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-@container (min-width: 320px) {
-  .off-label { bottom: 3px; left: 0; right: 0; width: auto; height: auto; overflow: visible; clip: auto; color: var(--mute); font-size: 10px; text-align: center; }
+@container (min-width: 440px) {
+  .off-label { bottom: 4px; left: 0; right: 0; width: auto; height: auto; overflow: visible; clip: auto; color: var(--mute); font-size: 10px; text-align: center; }
 }
 
-/* the target: filled with the state colour */
+/* the target: state colour fill with a drum dial; the dial's arcs turn while running */
 .dryer.target { z-index: 1; overflow: visible; background: var(--state); border-color: var(--ink); }
-.dryer.target .door { border-width: 2px; background: color-mix(in srgb, var(--state) 70%, var(--paper)); }
-.dryer.target .door::before { inset: 22%; border-width: 2px; background: var(--ink); }
-.drum { position: absolute; inset: -2px; z-index: 1; opacity: 0; border-radius: 50%; }
-.room-stage[data-state="running"] .target .drum {
-  opacity: 1;
-  background: conic-gradient(from 0deg, var(--ink) 0 18%, transparent 18% 50%, var(--ink) 50% 68%, transparent 68%);
-  -webkit-mask: radial-gradient(circle, transparent 0 58%, #000 59% 70%, transparent 71%);
-  mask: radial-gradient(circle, transparent 0 58%, #000 59% 70%, transparent 71%);
-  animation: tumble 1.6s linear infinite;
+.dryer.target::before { color: var(--ink); }
+.dryer.target .door {
+  width: 66%; border: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%231a1a18'%3E%3Ccircle cx='50' cy='50' r='47' stroke-width='1.6'/%3E%3Ccircle cx='50' cy='50' r='22' stroke-width='1.4' stroke-dasharray='3.2 3.2'/%3E%3Cpath d='M50 4v14M50 82v14M4 50h14M82 50h14' stroke-width='1.8'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='5.5' fill='%231a1a18'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
+.dryer.target .door::before { content: none; }
+.drum { display: none; opacity: 0; }
+.dryer.target .drum { display: block; opacity: 1; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='37' fill='none' stroke='%231a1a18' stroke-width='9' stroke-dasharray='45.4 12.7' stroke-dashoffset='-6.35'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.room-stage[data-state="running"] .target .drum { animation: tumble 2.4s linear infinite; }
 @keyframes tumble { to { transform: rotate(360deg); } }
 
-.target-tag {
-  /* Centred over the target and lifted above the taller tower, so it never
-     covers a neighbour at any width; a leader line drops to the target. */
-  --lift: calc(var(--unit-h) * .6 + 14px);
-  position: absolute; bottom: calc(100% + var(--lift)); left: 50%; transform: translateX(-50%); z-index: 2;
-  display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
-  padding: 3px 8px; background: var(--ink); color: var(--paper); font-weight: 700;
-}
-.target-tag::before { content: ''; position: absolute; top: 100%; left: 50%; width: 1px; height: calc(var(--lift) - 4px); margin-left: -.5px; background: var(--ink); }
-.target-tag::after { content: ''; position: absolute; top: calc(100% + var(--lift) - 5px); left: 50%; width: 9px; height: 6px; margin-left: -4.5px; background: var(--ink); clip-path: polygon(0 0, 100% 0, 50% 100%); }
-.target-tag i { width: 7px; height: 7px; border-radius: 50%; background: var(--state); }
+/* The target is told apart by its fill and dial; its name stays for screen readers only. */
+.target-tag { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ---------- 3D twin ---------- */
 .mini-state { display: inline-flex; align-items: center; gap: 7px; color: var(--state-ink); font-weight: 700; white-space: nowrap; }
@@ -373,7 +376,7 @@ footer span { color: var(--mute); font-size: 13px; }
   .side { grid-column: 2; grid-row: 1 / 6; position: sticky; top: 0; }
   [data-mode="simulation"] .side { top: 40px; }
   .side .status-card { border-top: 0; padding-top: 16px; }
-  .state-heading h1 { font-size: clamp(64px, 7vw, 96px); }
+  .state-display { font-size: clamp(80px, 9vw, 120px); }
   .viewer { height: 380px; }
 }
 
