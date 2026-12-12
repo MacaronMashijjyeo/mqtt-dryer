@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#070b24">
 <meta name="description" content="DormDry — 기숙사 5층 세탁실 2단 타워 옆 건조기의 작동 여부를 방에서 확인하는 디지털 트윈. 실제 데이터와 시뮬레이션을 구분합니다.">
 <title>DormDry · 기숙사 5층 세탁실 건조기</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 <link rel="stylesheet" href="./app/styles.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head>
@@ -19,24 +19,35 @@
 </div>
 
 <div class="shell">
+  <span class="silk silk-pins-l" aria-hidden="true">5V<br>G<br>3V3<br>1<br>2<br>3</span>
+  <span class="silk silk-pins-r" aria-hidden="true">TX<br>RX<br>18<br>17<br>16<br>15</span>
+
   <header class="topbar">
-    <div>
-      <a class="brand" href="./" aria-label="DormDry 홈">DORMDRY</a>
-      <p class="place">기숙사 5층 세탁실</p>
+    <div class="titlebar">
+      <div class="title-id">
+        <a class="brand" href="./" aria-label="DormDry 홈">DORMDRY</a>
+        <p class="place">기숙사 5층 세탁실</p>
+      </div>
+      <p id="sourceBadge" class="source-badge" data-tone="muted" role="status">
+        <i aria-hidden="true"></i><span id="sourceBadgeText" aria-hidden="true">NOT CONNECTED</span><span id="sourceBadgeLabel" class="sr-only">실제 API 미연결</span>
+      </p>
     </div>
-    <p id="sourceBadge" class="source-badge" data-tone="muted" role="status">
-      <i aria-hidden="true"></i><span id="sourceBadgeText" aria-hidden="true">NOT CONNECTED</span><span id="sourceBadgeLabel" class="sr-only">실제 API 미연결</span>
-    </p>
+    <p class="connect" aria-hidden="true"><span>ATDT 5F-LAUNDRY</span><span>CONNECT 9600/ARQ</span><span>### DormDry 단말에 오신 것을 환영합니다.</span><span>### 보기 전용 · 건조기에 명령을 보내지 않아요.</span></p>
+    <nav class="bbs-menu" aria-label="바로가기">
+      <span aria-hidden="true">이동 ▸</span>
+      <a href="#statusCard"><b aria-hidden="true">[1]</b>현재 상태</a>
+      <a href="#room"><b aria-hidden="true">[2]</b>세탁실</a>
+      <a href="#twin"><b aria-hidden="true">[3]</b>3D 트윈</a>
+      <a href="#guide"><b aria-hidden="true">[4]</b>도움말</a>
+    </nav>
   </header>
 
   <main id="main" class="layout">
-    <section class="demo" aria-labelledby="demoTitle">
-      <div class="demo-head">
-        <h2 id="demoTitle">데이터 모드</h2>
-        <div class="mode-switch" role="group" aria-label="데이터 모드">
-          <button id="realMode" type="button" aria-pressed="true">실제 데이터</button>
-          <button id="demoMode" type="button" aria-pressed="false">시뮬레이션 체험</button>
-        </div>
+    <section class="demo win" aria-labelledby="demoTitle">
+      <h2 id="demoTitle" class="win-title">데이터 모드</h2>
+      <div class="mode-switch" role="group" aria-label="데이터 모드">
+        <button id="realMode" type="button" aria-pressed="true">실제 데이터</button>
+        <button id="demoMode" type="button" aria-pressed="false">시뮬레이션 체험</button>
       </div>
       <div id="demoControls" class="demo-controls" hidden>
         <label for="scenario">체험할 상태</label>
@@ -50,16 +61,11 @@
       </div>
     </section>
 
-    <section class="room" aria-labelledby="roomTitle">
-      <h2 id="roomTitle" class="sr-only">세탁실 배치</h2>
-      <div id="roomMap" class="room-stage" data-state="unknown" role="img"
-           aria-label="5층 세탁실 정면 배치. 선반 아래 4대가 한 줄로 있고 오른쪽에 2단 타워가 있습니다. 선반 아래 오른쪽 끝, 2단 타워 바로 왼쪽 건조기만 모니터링합니다."></div>
-      <p class="room-caption"><span>LAUNDRY ROOM · 5F</span><span>선반 아래 4대 + 2단 타워 · 1대만 모니터링</span></p>
-    </section>
-
     <div class="side">
     <section id="statusCard" class="status-card" data-state="unknown" aria-labelledby="stateLabel">
-      <p class="eyebrow">TARGET DRYER · 현재 상태</p>
+      <span class="pin1" aria-hidden="true"></span>
+      <span class="chip-mark" aria-hidden="true">U1 DRY-01</span>
+      <p class="eyebrow">현재 상태</p>
       <p class="target-line"><span>2단 타워 옆 건조기</span><span id="sourceTag" class="source-tag">실제 데이터</span></p>
       <div class="state-heading" aria-live="polite" aria-atomic="true">
         <span class="state-dot" aria-hidden="true"></span>
@@ -71,12 +77,16 @@
     </section>
     </div>
 
-    <section class="twin-panel" aria-labelledby="twinTitle">
+    <section id="room" class="room win" aria-labelledby="roomTitle">
+      <h2 id="roomTitle" class="win-title">세탁실 배치</h2>
+      <div id="roomMap" class="room-stage" data-state="unknown" role="img"
+           aria-label="5층 세탁실 정면 배치. 선반 아래 4대가 한 줄로 있고 오른쪽에 2단 타워가 있습니다. 선반 아래 오른쪽 끝, 2단 타워 바로 왼쪽 건조기만 모니터링합니다."></div>
+      <p class="room-caption"><span>LAUNDRY ROOM · 5F</span><span>선반 아래 4대 + 2단 타워 · 1대만 모니터링</span></p>
+    </section>
+
+    <section id="twin" class="twin-panel win" aria-labelledby="twinTitle">
       <div class="section-head">
-        <div>
-          <p class="eyebrow">DIGITAL TWIN</p>
-          <h2 id="twinTitle">3D 세탁실</h2>
-        </div>
+        <h2 id="twinTitle" class="win-title">3D 세탁실</h2>
         <span id="twinState" class="mini-state" data-state="unknown">확인 불가</span>
       </div>
       <div id="viewer" class="viewer" data-state="unknown" aria-label="5층 세탁실 실사 3D (보기 전용)">
@@ -89,8 +99,8 @@
       <p class="twin-caption">실제 세탁실을 3D 스캔한 모델이에요. 대상 건조기는 실제 정면 사진으로 바꿔 끼우고, 테두리 빛으로 상태를 보여주며 작동 중일 때는 살짝 진동해요. 촬영 당시 모습이라 지금 세탁실과 다를 수 있어요. 드래그하면 대상 건조기 앞에서 360° 둘러볼 수 있고, 빛과 진동은 상태 표시용일 뿐 실제 측정된 움직임이나 원격 제어가 아니에요.</p>
     </section>
 
-    <section class="guide" aria-labelledby="guideTitle">
-      <h2 id="guideTitle">이 정보는 어떻게 만들어지나요?</h2>
+    <section id="guide" class="guide win" aria-labelledby="guideTitle">
+      <h2 id="guideTitle" class="win-title">이 정보는 어떻게 만들어지나요?</h2>
       <ul class="legend">
         <li data-state="running"><span class="state-dot" aria-hidden="true"></span><div><strong>작동 중 · RUNNING</strong><p>건조기가 돌고 있어요. 방에서 기다리면 돼요.</p></div></li>
         <li data-state="not-running"><span class="state-dot" aria-hidden="true"></span><div><strong>작동 중 아님 · NOT RUNNING</strong><p>작동이 멈췄을 뿐이에요. 안에 다른 사람의 빨래가 남아 있을 수 있어요.</p></div></li>
@@ -106,10 +116,12 @@
   </main>
 
   <footer>
+    <p class="prompt" aria-hidden="true">선택 (1-4, H:도움말) &gt; <i></i></p>
     <p class="brand small">DORMDRY</p>
     <p>올라가기 전에, 방에서 먼저 확인해요.</p>
     <a href="./lab.html">개발자 실습 페이지 ↗</a>
     <span>실습은 본인 MQTT 권한으로 별도 연결해요.</span>
+    <p class="silk silk-rev" aria-hidden="true">DORMDRY REV1.3 5F READ-ONLY</p>
   </footer>
 </div>
 <script type="module" src="./app/main.mjs"></script>

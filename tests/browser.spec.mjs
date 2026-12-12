@@ -5,7 +5,7 @@ async function appWithout3D(page) {
   await page.route('**/app-config.json',route=>route.fulfill({json:{schema:1,snapshotUrl:null}}));
   await page.route('**/viewer.mjs',route=>route.abort());
   await page.route('https://fonts.googleapis.com/**',route=>route.abort());
-  await page.route('https://cdn.jsdelivr.net/gh/orioncactus/**',route=>route.abort());
+  await page.route('https://cdn.jsdelivr.net/npm/galmuri@*/**',route=>route.abort());
 }
 const realApi=async(page,machines,status=200)=>{
   await page.route('**/app-config.json',route=>route.fulfill({json:{schema:1,snapshotUrl:'https://status.example/api/status'}}));
@@ -154,21 +154,23 @@ test('late real response never overwrites simulation state',async({page})=>{
   await expect(page.locator('#sourceBadgeText')).toHaveText('SIMULATION');
 });
 
-test('layout: data mode first on mobile; desktop left column has no gap under the room map',async({page})=>{
+test('layout: data mode then status first on mobile; desktop left column has no gap under the room map',async({page})=>{
   await appWithout3D(page);
   const tops=async()=>{const r={};for(const [k,s] of Object.entries({demo:'.demo',room:'.room',status:'#statusCard',twin:'.twin-panel',guide:'.guide'})) r[k]=await page.locator(s).boundingBox();return r;};
   await page.goto('/');
   let b=await tops();
   const order=Object.entries(b).sort((x,y)=>x[1].y-y[1].y).map(([k])=>k);
-  expect(order).toEqual(['demo','room','status','twin','guide']);
+  // The status comes right after the mode switch so it is on the first screen.
+  expect(order).toEqual(['demo','status','room','twin','guide']);
   expect(await noOverflow(page)).toBe(true);
   await page.setViewportSize({width:1280,height:900});
   b=await tops();
-  // Left column: data mode (top-left) -> room -> 3D twin -> guide, each 20px apart.
+  // Left column: data mode (top-left) -> room -> 3D twin -> guide, each 30px apart
+  // (room for the window titles that sit on each window's top border).
   for(const k of ['room','twin','guide']) expect(Math.round(b[k].x)).toBe(Math.round(b.demo.x));
   expect(Math.round(b.demo.y)).toBe(Math.round(b.status.y));
-  expect(b.room.y-(b.demo.y+b.demo.height)).toBeLessThanOrEqual(24);
-  expect(b.twin.y-(b.room.y+b.room.height)).toBeLessThanOrEqual(24);
+  expect(b.room.y-(b.demo.y+b.demo.height)).toBeLessThanOrEqual(34);
+  expect(b.twin.y-(b.room.y+b.room.height)).toBeLessThanOrEqual(34);
   // Right column: the status card.
   expect(b.status.x).toBeGreaterThan(b.demo.x+b.demo.width);
   expect(await noOverflow(page)).toBe(true);

@@ -17,9 +17,10 @@ let viewer = null;
 // Static structure built once; only text and data-* attributes change afterwards.
 // Front view of the monitored wall: four machines under a shelf, then the
 // two-tier tower. Only the target gets a state colour and the drum effect.
-function buildUnit(machine) {
+function buildUnit(machine, index) {
   const element = document.createElement('div');
   element.className = 'unit' + (machine.monitored ? ' dryer target' : ' other');
+  element.dataset.ref = `M${index}`; // silkscreen designator, drawn by CSS only
   element.style.flexGrow = String(machine.width);
   element.innerHTML = '<span class="panel"></span><span class="door"><span class="drum"></span></span>';
   const label = document.createElement('span');
@@ -40,11 +41,11 @@ function buildRoom() {
   shelf.innerHTML = '<span class="shelf" aria-hidden="true"></span>';
   const row = document.createElement('div');
   row.className = 'row-units';
-  row.append(...SHELF_ROW.map(buildUnit));
+  row.append(...SHELF_ROW.map((machine, i) => buildUnit(machine, i + 1)));
   shelf.append(row);
   const tower = document.createElement('div');
   tower.className = 'tower';
-  tower.append(...TOWER.map(buildUnit));
+  tower.append(...TOWER.map((machine, i) => buildUnit(machine, SHELF_ROW.length + i + 1)));
   $('roomMap').append(shelf, tower);
 }
 

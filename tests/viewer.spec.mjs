@@ -11,7 +11,7 @@ async function localThree(page) {
     await route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body});
   });
   await page.route('https://fonts.googleapis.com/**',route=>route.abort());
-  await page.route('https://cdn.jsdelivr.net/gh/orioncactus/**',route=>route.abort());
+  await page.route('https://cdn.jsdelivr.net/npm/galmuri@*/**',route=>route.abort());
 }
 
 test('3D laundry room: lazy-loaded room scan, target dryer photo box with state glow and vibration, no WebSocket',async({page})=>{
