@@ -9,8 +9,8 @@ const C = {
   n: '#0b1250', // deep navy
   b: '#16248f', // BBS blue
   m: '#2236b8', // board mask
-  t: '#3550d0', // trace under mask
-  l: '#6f86ee', // trace highlight
+  t: '#1c2a8c', // trace under mask
+  l: '#3a50b8', // via ring
   p: '#ece6cf', // paper
   g: '#e3ab36', // gold
   h: '#fbdf8e', // gold highlight
@@ -18,6 +18,7 @@ const C = {
   c: '#1d1d22', // chip
   e: '#3b3b44', // chip edge
   s: '#8b8e96', // etch grey
+  q: '#24242a', // matte grain on the chip
 };
 
 function svg(rows) {
@@ -69,6 +70,18 @@ vline(52, 19, 30); diag(51, 31, 4, -1, 1); vline(48, 35, 41);
 vline(22, 45, 63); hline(0, 4, 56);
 via(18, 12); via(30, 36); via(52, 30); via(22, 45); via(46, 11);
 out('traces', grid.map(r => r.join('')));
+
+// Matte grain for the chip: scattered single pixels a shade lighter, no pattern to the eye.
+out('grain', [
+  'q.......',
+  '.....q..',
+  '..q.....',
+  '.......q',
+  '....q...',
+  '.q......',
+  '......q.',
+  '...q....',
+]);
 
 // 9x9 window icons.
 out('icon-chip', [

@@ -68,8 +68,6 @@ function render() {
 
   for (const element of [$('statusCard'), $('roomMap'), $('twinState'), $('viewer')]) setData(element, 'state', view.key);
   setText($('stateLabel'), view.label);
-  setText($('stateEnglish'), view.english);
-  setText($('stateMessage'), view.message);
   setText($('sourceTag'), view.source);
   setText($('twinState'), view.label);
 

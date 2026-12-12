@@ -57,7 +57,8 @@ test('mobile public app: target-centred layout, honest default, explicit simulat
     expect(await page.locator('body').innerText()).not.toMatch(FORBIDDEN);
   }
   await page.locator('#scenario').selectOption('available');
-  await expect(page.locator('#stateMessage')).toContainText('빨래가 남아 있을 수');
+  // The guide always warns that a stopped dryer may still hold someone's laundry.
+  await expect(page.locator('.legend [data-state="not-running"]')).toContainText('빨래가 남아 있을 수');
   await expect(page.locator('#roomMap')).toHaveAttribute('data-state','not-running');
 
   await page.locator('#exitDemo').click();
@@ -104,7 +105,7 @@ test('real API read-only data, target only, stale handling, mode isolation and n
   await page.locator('#realMode').click();
   await expect(page.locator('#stateLabel')).toHaveText('확인 불가');
   await expect(page.locator('#sourceBadgeText')).toHaveText('SERVER ERROR');
-  await expect(page.locator('#stateMessage')).toContainText('상태 서버에 연결할 수 없어요');
+  await expect(page.locator('#facts')).toContainText('서버 응답 없음');
   await expect(page.locator('#sourceTag')).toHaveText('실제 데이터');
   await expect(page.locator('#facts')).not.toContainText('가상');
   await page.screenshot({path:'test-results/dormdry-server-error.png',fullPage:true});
@@ -122,7 +123,7 @@ test('stale real observation is signal lost; fresh not-running never reads as av
   state='available'; age=0;
   await expect(page.locator('#stateLabel')).toHaveText('작동 중 아님',{timeout:8000});
   await expect(page.locator('#statusCard')).toHaveAttribute('data-state','not-running');
-  await expect(page.locator('#stateMessage')).toContainText('빨래가 남아 있을 수');
+  await expect(page.locator('.legend [data-state="not-running"]')).toContainText('빨래가 남아 있을 수');
   expect(await page.locator('body').innerText()).not.toMatch(FORBIDDEN);
   // The NOT RUNNING state colour is grey, not green.
   const dot=await page.locator('#statusCard .state-dot').evaluate(e=>getComputedStyle(e).backgroundColor);
