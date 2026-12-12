@@ -43,9 +43,9 @@ const DRAG_SPEED = 0.005; // radians per CSS pixel
 
 const STATES = ['running', 'not-running', 'unknown'];
 const STATE_GLOW = {
-  running: [new THREE.Color(0xe5484d), 0.85],
-  'not-running': [new THREE.Color(0x8a9099), 0.35],
-  unknown: [new THREE.Color(0xf2a93b), 0.6],
+  running: [new THREE.Color(0xe5484d), 1],
+  'not-running': [new THREE.Color(0xb4bac2), 0.9], // lighter than the UI grey so it reads on the grey dryer
+  unknown: [new THREE.Color(0xf2a93b), 1],
 };
 
 function aimAngles(point) {
@@ -186,11 +186,11 @@ function wallBand(mesh) {
   return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide}));
 }
 
-// Drop the scanned target dryer (including its door bulge) so the photo box
-// can stand in its place. Inside the box everything above the floor goes. Just
-// in front of the face (6 cm) the whole front goes too, control panel included,
-// so no scanned surface fights the photo at the same depth; further out only
-// the door bulge (above 12 cm), so the floor stays whole. The shelf rim above stays.
+// Drop the scanned target dryer so the photo box can stand in its place:
+// everything inside its footprint and up to 20 cm in front of its face (door
+// ring, card reader, stickers), from 3 cm above the floor to its top. Any scan
+// piece left there would sit over the photo and stay put while the photo box
+// vibrates. The floor, the shelf rim above and the neighbours stay.
 function cutTarget(mesh) {
   const geometry = mesh.geometry;
   const position = geometry.getAttribute('position');
@@ -203,10 +203,12 @@ function cutTarget(mesh) {
     a.fromBufferAttribute(position, ia); b.fromBufferAttribute(position, ib); c.fromBufferAttribute(position, ic);
     d.copy(a).add(b).add(c).divideScalar(3).sub(TARGET.front);
     const x = d.dot(RIGHT), z = d.dot(FRONT), y = d.y;
-    const inside = z <= 0 && z > -TARGET.size.z - 0.05 && Math.abs(x) < TARGET.size.x / 2 && y > 0.02 && y < TARGET.size.y - 0.005;
-    const face = z > 0 && z < 0.06 && Math.abs(x) < TARGET.size.x / 2 && y > 0.03 && y < TARGET.size.y - 0.005;
-    const bulge = z >= 0.06 && z < 0.15 && Math.abs(x) < TARGET.size.x / 2 - 0.03 && y > 0.12 && y < TARGET.size.y - 0.1;
-    if (inside || face || bulge) {
+    // Close to the face start 3 cm up; further out start 10 cm up so an uneven scanned floor stays whole.
+    const floorClear = z < 0.06 ? 0.03 : 0.1;
+    // In front (z > -10 cm) also clear 3 cm into the neighbours, so their ragged
+    // scanned edges cannot cut into the state frame; the dark socket shows there.
+    const halfWidth = TARGET.size.x / 2 + (z > -0.1 ? 0.03 : 0.005);
+    if (z > -TARGET.size.z - 0.05 && z < 0.2 && Math.abs(x) < halfWidth && y > floorClear && y < TARGET.size.y - 0.005) {
       removed++;
       continue;
     }

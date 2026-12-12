@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // Target dryer that stands in for its blurry splat region: a box whose front
 // is the user's straight-on photo of this dryer (assets/target-dryer-front.jpg,
 // cropped to the cabinet, 1025 x 1412 px) and whose sides take the cabinet
-// colour sampled from that photo. The state is shown by a soft glow around
+// colour sampled from that photo. The state is shown by a coloured frame around
 // the front edge, not by recolouring the dryer, and "running" makes the whole
 // dryer vibrate slightly. Both are display effects, not measurements.
 
@@ -26,18 +26,18 @@ function roundedPhoto(image) {
   return texture;
 }
 
-// White blurred rounded frame; the material colour turns it into the state colour.
+// White rounded frame on the dryer's outline: a crisp line about 3 cm wide
+// with a soft halo outside it. The material colour turns it into the state colour.
 function glowTexture() {
-  const w = 512, h = 700, pad = 60;
+  const w = 1024, h = 1400, pad = 80; // the frame's centre line sits on the dryer's edge
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
   const g = canvas.getContext('2d');
   g.strokeStyle = '#fff';
   g.shadowColor = '#fff';
-  for (const [blur, width, alpha] of [[34, 12, 0.35], [10, 4, 0.7]]) {
-    g.globalAlpha = alpha; g.shadowBlur = blur; g.lineWidth = width;
-    g.beginPath(); g.roundRect(pad, pad, w - pad * 2, h - pad * 2, 26); g.stroke();
-  }
+  const frame = () => { g.beginPath(); g.roundRect(pad, pad, w - pad * 2, h - pad * 2, 22); g.stroke(); };
+  g.globalAlpha = 0.35; g.shadowBlur = 32; g.lineWidth = 48; frame(); // halo
+  g.globalAlpha = 1; g.shadowBlur = 0; g.lineWidth = 34; frame();     // line
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return {texture, pad: pad / w, padY: pad / h};
@@ -56,8 +56,9 @@ export async function loadTargetDryer({photoUrl, size}) {
   const glowMap = glowTexture();
   const glow = new THREE.Mesh(
     new THREE.PlaneGeometry(size.x / (1 - glowMap.pad * 2), size.y / (1 - glowMap.padY * 2)),
-    new THREE.MeshBasicMaterial({map: glowMap.texture, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending}));
-  glow.position.z = size.z / 2 + 0.004;
+    new THREE.MeshBasicMaterial({map: glowMap.texture, transparent: true, depthWrite: false}));
+  // 3 cm proud of the face so the neighbours' ragged scanned edges cannot cut into it.
+  glow.position.z = size.z / 2 + 0.03;
   glow.renderOrder = 5;
 
   // Dark socket just behind the front, a little wider than the dryer: the
@@ -73,8 +74,9 @@ export async function loadTargetDryer({photoUrl, size}) {
   group.add(socket, shaker);
   return {
     group,
-    setGlow(color, strength) {
-      glow.material.color.copy(color).multiplyScalar(strength);
+    setGlow(color, opacity) {
+      glow.material.color.copy(color);
+      glow.material.opacity = opacity;
     },
     // Small, irregular shake (a few millimetres); zero restores the rest pose.
     vibrate(seconds, amount) {
