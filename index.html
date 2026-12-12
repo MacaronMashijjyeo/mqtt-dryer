@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#070b24">
+<meta name="theme-color" content="#ecebe6">
 <meta name="description" content="DormDry — 기숙사 5층 세탁실 2단 타워 옆 건조기의 작동 여부를 방에서 확인하는 디지털 트윈. 실제 데이터와 시뮬레이션을 구분합니다.">
 <title>DormDry · 기숙사 5층 세탁실 건조기</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/neodgm/neodgm-webfont@1.601/neodgm/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.2.5/latin-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.2.5/latin-700.css">
 <link rel="stylesheet" href="./app/styles.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head>
@@ -71,7 +73,10 @@
         <span class="state-dot" aria-hidden="true"></span>
         <h1 id="stateLabel">확인 불가</h1>
       </div>
-      <dl id="facts" class="facts"></dl>
+      <details class="facts-toggle">
+        <summary>상세 정보</summary>
+        <dl id="facts" class="facts"></dl>
+      </details>
     </section>
     </div>
 

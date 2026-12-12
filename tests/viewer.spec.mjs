@@ -11,7 +11,8 @@ async function localThree(page) {
     await route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body});
   });
   await page.route('https://fonts.googleapis.com/**',route=>route.abort());
-  await page.route('https://cdn.jsdelivr.net/gh/neodgm/**',route=>route.abort());
+  await page.route('https://cdn.jsdelivr.net/gh/orioncactus/**',route=>route.abort());
+  await page.route('https://cdn.jsdelivr.net/npm/@fontsource/**',route=>route.abort());
 }
 
 test('3D laundry room: lazy-loaded room scan, target dryer photo box with state glow and vibration, no WebSocket',async({page})=>{
@@ -21,6 +22,9 @@ test('3D laundry room: lazy-loaded room scan, target dryer photo box with state 
   page.on('request',request=>{const url=request.url();if(url.endsWith('/laundry-room.glb'))roomRequests++;if(url.endsWith('/dryer.glb')||url.endsWith('.spz'))oldModelRequests++;if(url.endsWith('/target-dryer-front.jpg'))photoRequests++;});
   page.on('websocket',socket=>sockets.push(socket.url()));
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  // A shorter phone screen, so the 3D panel starts well past the 100 px preload
+  // margin (on taller phones the compact layout puts it within that margin).
+  await page.setViewportSize({width:390,height:700});
   await page.goto('/');
   // Status first: the ~6 MB room scan is not fetched until the panel nears the viewport.
   await expect(page.locator('#stateLabel')).toHaveText('확인 불가');

@@ -5,7 +5,8 @@ async function appWithout3D(page) {
   await page.route('**/app-config.json',route=>route.fulfill({json:{schema:1,snapshotUrl:null}}));
   await page.route('**/viewer.mjs',route=>route.abort());
   await page.route('https://fonts.googleapis.com/**',route=>route.abort());
-  await page.route('https://cdn.jsdelivr.net/gh/neodgm/**',route=>route.abort());
+  await page.route('https://cdn.jsdelivr.net/gh/orioncactus/**',route=>route.abort());
+  await page.route('https://cdn.jsdelivr.net/npm/@fontsource/**',route=>route.abort());
 }
 const realApi=async(page,machines,status=200)=>{
   await page.route('**/app-config.json',route=>route.fulfill({json:{schema:1,snapshotUrl:'https://status.example/api/status'}}));
