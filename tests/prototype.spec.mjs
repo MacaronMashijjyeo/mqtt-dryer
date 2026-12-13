@@ -1,7 +1,7 @@
 import {test, expect} from '@playwright/test';
 
 test('configured API without sensor data is connected-and-waiting, not API unconfigured', async ({page}) => {
-  await page.route('**/viewer.mjs',route=>route.abort());
+  await page.route('**/viewer.mjs*',route=>route.abort());
   await page.route('**/app-config.json',route=>route.fulfill({json:{schema:1,snapshotUrl:'https://prototype.example/api/status'}}));
   await page.route('https://prototype.example/api/status',route=>route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{schema:1,source:'real',machines:[]}}));
   await page.goto('/');
@@ -15,7 +15,7 @@ test('prototype API states keep the normal UI without validation banners; stale 
   let state = 'running', stale = false;
   const writes = [];
   page.on('request', request => { if (request.method() !== 'GET') writes.push(request.url()); });
-  await page.route('**/viewer.mjs', route => route.abort());
+  await page.route('**/viewer.mjs*', route => route.abort());
   await page.route('https://fonts.googleapis.com/**', route => route.abort());
   await page.route('**/app-config.json', route => route.fulfill({json:{schema:1,snapshotUrl:'https://prototype.example/api/status'}}));
   await page.route('https://prototype.example/api/status', route => route.fulfill({

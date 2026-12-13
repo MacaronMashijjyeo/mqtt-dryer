@@ -1,4 +1,4 @@
-import {STALE_MS} from './state.mjs';
+import {STALE_MS} from './state.mjs?v=20261213-status1';
 
 // Presentation layer only. The data contract in state.mjs keeps its five states
 // (available/running/complete/offline/unknown); the user-facing app shows three.

@@ -1,8 +1,8 @@
-import {emptyMachines, expireMachines, safeSnapshotURL} from './state.mjs';
-import {simulationSnapshot} from './simulation.mjs';
-import {RealSource} from './real-source.mjs';
-import {describeTarget, displayKey} from './display.mjs';
-import {ROOM, SHELF_ROW, TOWER} from './room.mjs';
+import {emptyMachines, expireMachines, safeSnapshotURL} from './state.mjs?v=20261213-status1';
+import {simulationSnapshot} from './simulation.mjs?v=20261213-status1';
+import {RealSource} from './real-source.mjs?v=20261213-status1';
+import {describeTarget, displayKey} from './display.mjs?v=20261213-status1';
+import {ROOM, SHELF_ROW, TOWER} from './room.mjs?v=20261213-status1';
 
 const $ = id => document.getElementById(id);
 const setText = (element, value) => { if (element.textContent !== value) element.textContent = value; };
@@ -15,13 +15,17 @@ const HEADLINE = {
   running: {words: ['In', 'motion.'], sentence: '건조기가 작동 중이에요.'},
   'not-running': {words: ['At', 'rest.'], sentence: '건조기가 작동 중이 아니에요.'},
   unknown: {words: ['No', 'signal.'], sentence: '건조기 상태를 확인할 수 없어요.'},
+  checking: {words: ['Checking', 'status.'], sentence: '상태를 확인하고 있어요.'},
+  waiting: {words: ['Waiting', 'sensor.'], sentence: '센서 연결을 기다리고 있어요.'},
 };
-function renderHeadline(key) {
-  const head = HEADLINE[key] ?? HEADLINE.unknown;
+function renderHeadline(key, reason) {
+  const displayKey = key === 'unknown' && ['undetermined', 'connecting'].includes(reason) ? 'checking'
+    : key === 'unknown' && reason === 'no-data' ? 'waiting' : key;
+  const head = HEADLINE[displayKey] ?? HEADLINE.unknown;
   const display = $('stateDisplay');
-  if (display.dataset.key !== key) {
+  if (display.dataset.key !== displayKey) {
     display.replaceChildren(...head.words.map(word => Object.assign(document.createElement('span'), {textContent: word})));
-    display.dataset.key = key;
+    display.dataset.key = displayKey;
   }
   setText($('stateSentence'), head.sentence);
 }
@@ -84,7 +88,7 @@ function render() {
 
   for (const element of [$('statusCard'), $('roomMap'), $('twinState'), $('viewer')]) setData(element, 'state', view.key);
   setText($('stateLabel'), view.label);
-  renderHeadline(view.key);
+  renderHeadline(view.key, view.reason);
   setText($('sourceTag'), view.source);
   setText($('twinState'), view.label);
 
@@ -188,7 +192,7 @@ function loadViewer() {
   viewerRequested = true;
   $('load3d').hidden = true;
   setText($('modelNote'), '3D 세탁실을 불러오는 중…');
-  import('./viewer.mjs').then(async module => {
+  import('./viewer.mjs?v=20261213-status1').then(async module => {
     viewer = await module.mountViewer($('viewer'), {
       onProgress: fraction => setText($('modelNote'), `3D 세탁실을 불러오는 중… ${Math.min(99, Math.round(fraction * 100))}%`),
     });

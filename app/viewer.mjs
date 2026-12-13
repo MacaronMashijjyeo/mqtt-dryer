@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {loadTargetDryer} from './target-dryer.mjs';
-import {createGapFill} from './gap-fill.mjs';
+import {loadTargetDryer} from './target-dryer.mjs?v=20261213-status1';
+import {createGapFill} from './gap-fill.mjs?v=20261213-status1';
 
 // 3D laundry room: a Scaniverse mesh of the real 5F laundry room
 // (assets/laundry-room.glb, texture resized by tools/room_glb.mjs). Its

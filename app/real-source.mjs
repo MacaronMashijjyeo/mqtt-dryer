@@ -1,4 +1,4 @@
-import {normalizeSnapshot, safeSnapshotURL} from './state.mjs';
+import {normalizeSnapshot, safeSnapshotURL} from './state.mjs?v=20261213-status1';
 // Public browser code has no MQTT client, account, token or publish capability.
 export class RealSource {
   constructor(endpoint, {fetcher = globalThis.fetch.bind(globalThis), now = () => Date.now()} = {}) {

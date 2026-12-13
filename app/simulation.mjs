@@ -1,4 +1,4 @@
-import {emptyMachines} from './state.mjs';
+import {emptyMachines} from './state.mjs?v=20261213-status1';
 // Pure, isolated source. No transport, credentials, storage or physical-device calls.
 export function simulationSnapshot(scenario = 'mixed', elapsedSeconds = 0) {
   const states = {
