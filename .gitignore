@@ -10,3 +10,8 @@ __pycache__/
 device_config.json
 *.log
 recordings/
+.venv/
+.deploy/
+wifi_profiles.json
+wifi_profiles.json.tmp
+*.der.new

@@ -1,0 +1,138 @@
+{
+  "source_project": "esp32-ble-wifi",
+  "note": "Existing source snapshot added to Git history now; past firmware edits are not backdated. Tests use main.py instead of the former esp32_main.py filename.",
+  "files": [
+    {
+      "source": "esp32_main.py",
+      "published": "esp32/main.py",
+      "source_sha256": "6e3814137e8fbc6e344247e709b91155e925004cda6ef520193b5654acb83007",
+      "published_sha256": "6e3814137e8fbc6e344247e709b91155e925004cda6ef520193b5654acb83007"
+    },
+    {
+      "source": "esp32_usb_main.py",
+      "published": "esp32/usb_main.py",
+      "source_sha256": "3bd4400840e71453cfc955b26cd9c217b39f1cff336a513dc61a552cb3b240b2",
+      "published_sha256": "3bd4400840e71453cfc955b26cd9c217b39f1cff336a513dc61a552cb3b240b2"
+    },
+    {
+      "source": "mqtt_telemetry.py",
+      "published": "esp32/mqtt_telemetry.py",
+      "source_sha256": "c6566a57bc21b1ac01b775d39005ebbc528c7cd33f5b4182e488902d75c0e4ea",
+      "published_sha256": "c6566a57bc21b1ac01b775d39005ebbc528c7cd33f5b4182e488902d75c0e4ea"
+    },
+    {
+      "source": "led_control.py",
+      "published": "esp32/led_control.py",
+      "source_sha256": "9c74a4941b549c5b90f91cc7bda7213e47d2b2bb3363420f28ff95503d90081c",
+      "published_sha256": "9c74a4941b549c5b90f91cc7bda7213e47d2b2bb3363420f28ff95503d90081c"
+    },
+    {
+      "source": "wifi_reconnect.py",
+      "published": "esp32/wifi_reconnect.py",
+      "source_sha256": "7417bf3d66212e0f097b29774d02e19fa2de4616d390f3531cb647d251ee2ff0",
+      "published_sha256": "7417bf3d66212e0f097b29774d02e19fa2de4616d390f3531cb647d251ee2ff0"
+    },
+    {
+      "source": "usb_telemetry.py",
+      "published": "esp32/usb_telemetry.py",
+      "source_sha256": "3fa0bc82576ad11a634368c4731244b2dc75b155980402baf4d63b6581a70f9c",
+      "published_sha256": "3fa0bc82576ad11a634368c4731244b2dc75b155980402baf4d63b6581a70f9c"
+    },
+    {
+      "source": "wifi_control.py",
+      "published": "esp32/wifi_control.py",
+      "source_sha256": "759db5c84dbbe355cbdc257ca585b5c3363296078c2db455be332021dab811bc",
+      "published_sha256": "759db5c84dbbe355cbdc257ca585b5c3363296078c2db455be332021dab811bc"
+    },
+    {
+      "source": "usb_mqtt_bridge.py",
+      "published": "esp32/usb_mqtt_bridge.py",
+      "source_sha256": "e412d3605d8694a67d0e462fa683371befa60b96f0bf1565539986996142b9cb",
+      "published_sha256": "e412d3605d8694a67d0e462fa683371befa60b96f0bf1565539986996142b9cb"
+    },
+    {
+      "source": "prepare_install.py",
+      "published": "esp32/prepare_install.py",
+      "source_sha256": "17dfa70955659a11638d2236a5d01ede52d838147d9067262eb43f5d25d38871",
+      "published_sha256": "817f76643984bef36d1c5aa2d07a5cbcbe2e4c7a1de2b0349edbef651c4363ad"
+    },
+    {
+      "source": "emqx-ca.der",
+      "published": "esp32/emqx-ca.der",
+      "source_sha256": "cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
+      "published_sha256": "cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f"
+    },
+    {
+      "source": "requirements.txt",
+      "published": "esp32/requirements.txt",
+      "source_sha256": "74ffbdce29c4e65629199f35342a069a9c4e1c1be66a4df3a76e26c736ba7dff",
+      "published_sha256": "926dafbfc526a93d225092d5570f17f630c01efd308150a79136805674f2ff42"
+    },
+    {
+      "source": "mqtt_monitor.py",
+      "published": "esp32/mqtt_monitor.py",
+      "source_sha256": "fce89bc500ef3e18f0ccf6a931d4bfec639a85259c15e02197f548731659110f",
+      "published_sha256": "fce89bc500ef3e18f0ccf6a931d4bfec639a85259c15e02197f548731659110f"
+    },
+    {
+      "source": "pose_bridge.py",
+      "published": "esp32/pose_bridge.py",
+      "source_sha256": "355a0f7402ddc650fc91b679ef0f25b175be0d3290186347536f83c4ae7fb901",
+      "published_sha256": "355a0f7402ddc650fc91b679ef0f25b175be0d3290186347536f83c4ae7fb901"
+    },
+    {
+      "source": "dashboard.html",
+      "published": "esp32/dashboard.html",
+      "source_sha256": "b1faa7b7a89d19ec174b0513af5db311e8b729464e7d5f189e55eda884bb0996",
+      "published_sha256": "b1faa7b7a89d19ec174b0513af5db311e8b729464e7d5f189e55eda884bb0996"
+    },
+    {
+      "source": "board_test_wifi_reconnect.py",
+      "published": "esp32/board_test_wifi_reconnect.py",
+      "source_sha256": "54b1f628f28f8fb69a12418274322e2e818c804d954d9b4df3e968e458919a49",
+      "published_sha256": "54b1f628f28f8fb69a12418274322e2e818c804d954d9b4df3e968e458919a49"
+    },
+    {
+      "source": "test_led_control.py",
+      "published": "esp32/test_led_control.py",
+      "source_sha256": "d221a538559de846641347af7048223e694e6dae9771ce1728e5e884d3c8595e",
+      "published_sha256": "d221a538559de846641347af7048223e694e6dae9771ce1728e5e884d3c8595e"
+    },
+    {
+      "source": "test_mqtt_monitor.py",
+      "published": "esp32/test_mqtt_monitor.py",
+      "source_sha256": "4e15968ad8567a67b22a5826d9426c4be2f7936451d87c56a1a5a4d71148d5e1",
+      "published_sha256": "4e15968ad8567a67b22a5826d9426c4be2f7936451d87c56a1a5a4d71148d5e1"
+    },
+    {
+      "source": "test_mqtt_telemetry.py",
+      "published": "esp32/test_mqtt_telemetry.py",
+      "source_sha256": "9be71e435e08d8b1dd0f724e2cc92ec9a537f1e8c74f0f224b7f18aef2536c72",
+      "published_sha256": "9be71e435e08d8b1dd0f724e2cc92ec9a537f1e8c74f0f224b7f18aef2536c72"
+    },
+    {
+      "source": "test_pose_bridge.py",
+      "published": "esp32/test_pose_bridge.py",
+      "source_sha256": "1a36c4667a8a4761a24797bc6ff1b16d3802b27a3489c0d9cbb658f93c520464",
+      "published_sha256": "1a36c4667a8a4761a24797bc6ff1b16d3802b27a3489c0d9cbb658f93c520464"
+    },
+    {
+      "source": "test_usb_mqtt_bridge.py",
+      "published": "esp32/test_usb_mqtt_bridge.py",
+      "source_sha256": "b803e6d83683619af60e217efb1de2f7b64ecf039691da12cc0beb4bc0bd1a57",
+      "published_sha256": "b803e6d83683619af60e217efb1de2f7b64ecf039691da12cc0beb4bc0bd1a57"
+    },
+    {
+      "source": "test_wifi_control.py",
+      "published": "esp32/test_wifi_control.py",
+      "source_sha256": "95fd75b882e797c665b934b3cb9c1878f95f0b5ffb749a99921fa276bd31e4bf",
+      "published_sha256": "e450f61398b0718af342e423cfaa4fc57e093de87721fd7fde3d805c808fea43"
+    },
+    {
+      "source": "test_wifi_reconnect.py",
+      "published": "esp32/test_wifi_reconnect.py",
+      "source_sha256": "8340fc9bbb59a7e24e91dc8b010ca3f6d228dbcb8d868964defd21000c33db52",
+      "published_sha256": "8340fc9bbb59a7e24e91dc8b010ca3f6d228dbcb8d868964defd21000c33db52"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "device_id": "e072a1e79cd0",
+  "installation_id": "dryer-prototype-20261211-usb",
+  "origin": "real",
+  "filter_config": {
+    "sample_hz": 50.0,
+    "highpass_hz": 0.5,
+    "lowpass_hz": 15.0,
+    "window_seconds": 2.0,
+    "warmup_seconds": 2.0,
+    "gap_seconds": 0.2,
+    "accel_limit_g": 1.98,
+    "handling_dps": 20.0
+  },
+  "stop_below_g": 0.006351266968046608,
+  "start_above_g": 0.009868631832988093,
+  "start_seconds": 5.0,
+  "stop_seconds": 8.0,
+  "calibration_files": [
+    "20261211T111541-real-dryer_running-9e2b3b.csv",
+    "20261211T112947-real-dryer_stopped-62f0c5.csv",
+    "20261211T113247-real-dryer_stopped-dff15f.csv"
+  ],
+  "schema": 1,
+  "validated": false,
+  "quality_hold_seconds": 15.0
+}
