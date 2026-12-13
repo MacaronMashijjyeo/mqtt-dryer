@@ -64,7 +64,7 @@ class Store:
                 if self.boot is not None:
                     self.retired_boots.append(self.boot)
                 self.classifier.reset()
-            elif self.disconnected or (self.last_seen is not None and self.clock() - self.last_seen > STALE_SECONDS):
+            elif self.last_seen is not None and self.clock() - self.last_seen > STALE_SECONDS:
                 self.classifier.reset()
             # Fail closed if a future classifier fails or returns unsupported states.
             try:

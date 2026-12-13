@@ -106,7 +106,7 @@ class ProductionStoreTests(unittest.TestCase):
         self.assertFalse(store.accept(self.packet(seq=1,boot='a')))
         self.assertEqual(store.boot,'b')
 
-    def test_disconnect_and_stale_recovery_reset_classifier(self):
+    def test_short_reconnect_keeps_history_but_stale_recovery_resets(self):
         class Probe:
             def __init__(self):self.resets=0
             def reset(self):self.resets+=1
@@ -117,11 +117,11 @@ class ProductionStoreTests(unittest.TestCase):
         store.connection_lost()
         self.assertEqual(store.snapshot()['machines'][0]['state'],'offline')
         store.accept(self.packet(seq=1))
-        self.assertEqual(classifier.resets,2)
+        self.assertEqual(classifier.resets,1)
         clock[0]+=31
         self.assertEqual(store.snapshot()['machines'][0]['state'],'offline')
         store.accept(self.packet(seq=2))
-        self.assertEqual(classifier.resets,3)
+        self.assertEqual(classifier.resets,2)
         self.assertEqual(store.snapshot()['machines'][0]['state'],'unknown')
 
 

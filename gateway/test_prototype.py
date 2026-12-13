@@ -60,7 +60,7 @@ class PrototypeTests(unittest.TestCase):
         self.assertNotIn('available',states)
         self.assertEqual(states[-1],'running')
 
-    def test_gap_handling_clipping_and_bad_input_clear_state(self):
+    def test_short_quality_fault_holds_recent_state_but_corrupt_input_clears(self):
         for kind in ('gap','handling','clipped','bad'):
             with self.subTest(kind=kind):
                 c=self.classifier();self.feed(c,0,16,.03)
@@ -69,7 +69,43 @@ class PrototypeTests(unittest.TestCase):
                 elif kind=='clipped':c.update([[16000,2,0,1,0,0,0,25]])
                 else:
                     with self.assertRaises(ValueError):c.update([[float('nan')]*8])
-                self.assertEqual(c.state,'unknown')
+                self.assertEqual(c.state,'unknown' if kind=='bad' else 'running')
+
+    def test_repeated_short_quality_faults_do_not_flicker(self):
+        c=self.classifier();self.feed(c,0,16,.03)
+        states=[]
+        for i in range(800,1800):
+            sample=row(i,.03)
+            if i%250<10:sample[4]=30
+            states.append(c.update([sample]))
+        self.assertEqual(set(states),{'running'})
+
+    def test_persistent_unusable_data_expires_the_hold(self):
+        c=self.classifier();self.feed(c,0,16,.03)
+        for i in range(800,1700):
+            sample=row(i,.03);sample[4]=30;c.update([sample])
+        self.assertEqual(c.state,'unknown')
+
+    def test_hold_does_not_bridge_partial_start_evidence(self):
+        c=self.classifier();self.feed(c,0,6,.03)
+        self.assertEqual(c.state,'unknown')
+        c.update([row(400,.03)])
+        self.assertEqual(self.feed(c,401,5,.03)[-1],'unknown')
+
+    def test_contradictory_fragments_cannot_hold_old_state_forever(self):
+        c=self.classifier();self.feed(c,0,16,.03)
+        for i in range(800,2100):
+            sample=row(i)
+            if i%250<10:sample[4]=30
+            c.update([sample])
+        self.assertNotEqual(c.state,'running')
+
+    def test_hold_does_not_prevent_a_confirmed_stop(self):
+        c=self.classifier();self.feed(c,0,16,.03)
+        for i in range(800,850):
+            sample=row(i,.03);sample[4]=30
+            self.assertEqual(c.update([sample]),'running')
+        self.assertEqual(self.feed(c,850,13)[-1],'available')
 
     def test_empty_and_explicit_reset_do_not_reuse_a_decision(self):
         c=self.classifier();self.feed(c,0,16,.03)
@@ -78,7 +114,7 @@ class PrototypeTests(unittest.TestCase):
 
     def test_profile_validation_and_binding(self):
         for settings in ({'validated':True},{'stop_below_g':.02},{'start_above_g':float('nan')},
-                         {'start_seconds':0},{'schema':True},{'filter_config':{}},
+                         {'start_seconds':0},{'quality_hold_seconds':61},{'quality_hold_seconds':True},{'schema':True},{'filter_config':{}},
                          {'calibration_files':['../private.json']}):
             with self.subTest(settings=settings),self.assertRaises(ValueError):profile(**settings)
         for device,installation,origin in [('wrong','fixture-mount','simulation'),('simulation','new-mount','simulation'),('simulation','fixture-mount','real')]:
