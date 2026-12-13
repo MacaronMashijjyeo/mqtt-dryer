@@ -1,5 +1,7 @@
 # DormDry — 기숙사 건조기 디지털 트윈
 
+**GitHub Pages 실행 화면 → [DormDry 웹 열기](https://macaronmashijjyeo.github.io/mqtt-dryer/)**
+
 ## 01. 프로젝트 소개
 
 기숙사 건조기가 작동 중인지 방에서도 확인하기 위해 만든 IoT 디지털 트윈입니다.<br>
