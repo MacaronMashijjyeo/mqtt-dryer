@@ -1,112 +1,118 @@
-# DormDry / MQTT 실습 페이지
+# DormDry — 기숙사 건조기 디지털 트윈
 
-같은 GitHub Pages 저장소에서 **실습용 양방향 MQTT 트윈**과 **공개 사용자용 DormDry**를 분리합니다.
+## 01. 프로젝트 소개
 
-| 페이지 | URL | 목적 |
-| --- | --- | --- |
-| DormDry | https://macaronmashijjyeo.github.io/mqtt-dryer/ | 모바일 건조 현황·3D 모델·명시적 시뮬레이션 |
-| 실습 | https://macaronmashijjyeo.github.io/mqtt-dryer/lab.html | 기존 ESP32 자세 연동·MQTT 구독·웹 조작/RGB 발행 |
+기숙사 건조기가 작동 중인지 방에서도 확인하기 위해 만든 IoT 디지털 트윈입니다.<br>
+세탁실까지 내려갔다가 건조기가 작동 중이라 다시 돌아오는 불편을 줄이는 것이 목표입니다.<br>
+실제 건조기 한 대에 부착한 MPU6050의 진동을 ESP32-S3로 측정하고, MQTT를 통해 웹에 전달합니다.<br>
+웹에서는 실제 세탁실을 스캔한 3D 공간과 함께 ‘작동 중 / 작동 중 아님 / 확인 불가’를 표시합니다.
 
-## 보존한 기존 기능
+## 02. 실생활 유용 기능
 
-- 기준 커밋 `7c5e922`의 index.html 전체를 **바이트 동일하게 lab.html로 복사**했습니다.
-- `led-remote.mjs`, `controller.html`, `dryer.glb`, `test-led.mjs`는 변경하지 않았습니다.
-- 기존 실습 브로커/토픽/실행 구조 유지. 실습 가이드는 [docs/LAB_GUIDE.md](docs/LAB_GUIDE.md).
-- 기준 버전 백업 브랜치: `backup/pre-dormdry-20261130`.
-- 펌웨어·노트북 중계 코드는 이번 웹 분리 작업의 수정 대상이 아닙니다.
+- **원격 작동 확인:** 보조배터리로 전원을 공급받는 ESP32가 저장된 Wi-Fi 또는 휴대폰 핫스팟에 연결해 실제 진동 데이터를 전송합니다.
+- **보기 쉬운 상태 표시:** 웹의 상태 문구·색·3D 대상 테두리로 센서가 부착된 건조기 한 대의 상태를 확인합니다. 3D의 흔들림은 상태를 설명하는 시각 효과이며 실제 진동 변위가 아닙니다.
+- **실제 데이터와 시뮬레이션 분리:** 실제 모드에서 통신이 끊기거나 판단할 근거가 부족하면 ‘확인 불가’로 표시합니다. 시뮬레이션은 화면 동작 확인용으로 별도 구분합니다.
+- **주의:** ‘작동 중 아님’은 **빈 건조기·사용 가능·건조 완료를 보장하는 뜻이 아닙니다.** 내부의 빨래 유무는 측정하지 않습니다.
 
-## DormDry 체험
+## 03. 사용법
 
-대상: 기숙사 **5층 세탁실**의 **2단 타워 옆 건조기 1대**(선반 아래 4대 중 오른쪽 끝, 2단 타워 바로 왼쪽)입니다.
-2026-12-11 사용자가 사진으로 대상 건조기를 지정했고, 세탁실 3D 스캔에서 같은 위치를 확인했습니다.
-판별 기준은 이 건조기의 2026-12-11 측정 자료 기반이며 다른 건조기까지 자동 일반화하지 않습니다([docs/PROTOTYPE.md](docs/PROTOTYPE.md)).
-목적: 방에서 작동 여부를 먼저 확인해 확인용 왕복을 줄이는 것입니다.
+### 웹과 소스 경로
 
-1. 화면은 대상 건조기 1대 중심입니다. 상태는 **작동 중(RUNNING) / 작동 중 아님(NOT RUNNING) / 확인 불가(UNKNOWN)** 세 가지만 씁니다.
-   - 데이터 계약의 `available`·`complete`는 "작동 중 아님"으로 표시합니다. **"사용 가능"이라고 표시하지 않습니다.** 작동이 멈춰도 안에 빨래가 남아 있을 수 있습니다.
-   - 작동 중 아님에는 초록색을 쓰지 않습니다(회색).
-   - `offline`·`unknown`·미연결·서버 오류는 "확인 불가"로 표시하고 이유를 함께 보여줍니다.
-2. 마지막 수신 시각, 상태 변경 시각, 현재 상태 경과, 데이터 신뢰도(실시간 ≤10초 / 지연 10–30초 / 확인 불가 >30초 / 가상)를 표시합니다.
-   상태 변경 시각은 현재 API에 없어서 "서버 미제공"으로 표시하고 추정하지 않습니다. 값이 있어도 잘못된 형식이면 "확인 불가"로 표시합니다.
-   이 시각은 현재 상태로 바뀐 시각 하나라서, 작동 시작·종료·전체 작동 시간을 모두 알려주지는 않습니다.
-   확장 제안(v3, 미합의)은 [docs/API_PROPOSAL.md](docs/API_PROPOSAL.md)에 있습니다.
-3. 세탁실 배치도는 실제 벽면 구성(선반 아래 4대 + 오른쪽 2단 타워)을 그립니다. 대상 외 5대는 기기 종류를 단정하지 않고 "대상 외"로만 표시하며 상태를 그리지 않습니다. 사용 가능 대수 표시는 없앴습니다.
-4. 화면 순서: 데이터 모드 → 세탁실 배치도 → 대상 건조기 상태 → 3D → 설명. 넓은 화면(900px 이상)에서는 왼쪽에 데이터 모드·배치도·3D·설명, 오른쪽에 상태 카드를 둡니다.
-5. 루트 URL의 기본은 **실제 데이터** 모드입니다. **시뮬레이션 체험**을 고르면 상단 고정 바, SIMULATION 배지, 카드·세탁실·3D의 가상 표시가 함께 나타납니다.
-   실제 모드로 돌아오면 가상 상태를 모두 지웁니다. 시뮬레이션은 MQTT 연결·발행이나 실제 장비 제어를 하지 않습니다.
-6. **3D 세탁실**: 실제 세탁실을 Scaniverse로 3D 스캔한 메시(`assets/laundry-room.glb`, 약 6.3MB)를 그립니다. 처음 썼던 가우시안 스플래팅은 지직거려서 메시로 바꿨습니다.
-   스캔 원본의 8192px 텍스처(9MB)는 휴대폰 GPU 메모리를 넘을 수 있어 `tools/room_glb.mjs`로 4096px로 줄였습니다. 조명이 텍스처에 들어 있어 조명 계산 없이 그립니다.
-   대상 건조기 부분의 스캔 면은 잘라내고, 그 건조기의 실제 정면 사진(`assets/target-dryer-front.jpg`, 1025×1412, 약 370KB)을 앞면에 붙인 상자를 같은 자리에 세웁니다.
-   건조기 자체는 칠하지 않고 앞면 테두리의 은은한 빛으로 상태를 보여줍니다(작동 중 빨강, 확인 불가 주황, 작동 중 아님 회색). **작동 중일 때만 건조기가 살짝 진동합니다.** 동작 줄이기 설정이면 진동하지 않습니다.
-   사진을 못 불러오면 스캔된 건조기를 그대로 두고 말풍선으로만 상태를 보여줍니다.
-   대상 건조기 정면 1.45m, 눈높이 약 1.45m에 서서 제자리에서 360° 둘러보는 방식입니다. 처음에는 대상 건조기를 정면으로 보고, 드래그하면 반대편(출입문·자판기·선반)까지 돌아볼 수 있으며(위쪽은 스캔이 부실해 포스터 높이까지만 올려다봄) "대상 건조기 보기" 버튼으로 돌아옵니다.
-   스캔 당시 모습이라 현재 세탁실과 다를 수 있습니다. 앱은 더 이상 `dryer.glb`를 쓰지 않습니다(실습 페이지는 계속 사용).
-   3D(약 7MB: 스캔 + 사진)는 패널이 화면에 가까워질 때 불러오고, 데이터 절약 모드에서는 버튼을 눌러야 불러옵니다. 화면 밖에서는 렌더링을 멈춥니다.
+| 항목 | 경로 |
+|---|---|
+| DormDry 웹 | **https://macaronmashijjyeo.github.io/mqtt-dryer/** |
+| GitHub 전체 소스 | https://github.com/MacaronMashijjyeo/mqtt-dryer |
+| 전체 펌웨어 `main.py` | [`esp32/main.py`](esp32/main.py) |
+| 웹 HTML / JavaScript | [`index.html`](index.html), [`app/`](app/) |
+| 실제 커밋 이력 | https://github.com/MacaronMashijjyeo/mqtt-dryer/commits/main/ |
+| 이전 양방향 통신 실습 | https://macaronmashijjyeo.github.io/mqtt-dryer/lab.html |
 
-**app-config.json은 Mac 기반 임시 HTTPS API에 연결하도록 설정했습니다.**
-판별기는 오늘 자료 기반 프로토타입을 명시적으로 켜서 사용합니다. 센서 데이터가 없으면 확인 불가로 표시하며, 과거 기록을 최신 신호로 넣지 않습니다.
-Mac이 꺼지거나 터널이 종료되면 API를 조회할 수 없습니다. 남은 시간/예약/알림 기능은 없습니다.
-실행·종료·주소 갱신: [docs/LIVE_SERVICE.md](docs/LIVE_SERVICE.md). 판별기/재생: [docs/PROTOTYPE.md](docs/PROTOTYPE.md).
-3D/WebGL/CDN 로딩 실패 시 기본 그림을 표시하며 상태 화면은 계속 작동합니다.
+### 센서 부착 사진
 
-## 인증정보·권한 경계
+**[실제 부착 사진 추가 필요]** — MPU6050과 ESP32가 실제 건조기 외부에 부착된 사진 1장을 `docs/images/sensor-installation.jpg`로 추가할 예정입니다. 현재 웹의 건조기 정면 이미지는 센서 부착 사진을 대신하지 않습니다.
 
-- 공개 DormDry는 MQTT.js/LED 발행 모듈을 로드하지 않고 HTTPS 상태 API를 **GET으로만** 조회합니다.
-- 공개 코드/설정에 실제 MQTT 계정 비밀번호·토큰·쓰기 권한을 포함하지 않습니다.
-- 읽기 전용 MQTT 구독은 **별도 서버**에서만 수행합니다. `gateway/`는 배포 가능한 예제이며 GitHub Pages에서 실행되지 않습니다.
-- 상시 운영은 EMQX ACL로 telemetry/status 구독만 허용하고 모든 publish를 거부하는 전용 계정을 사용해야 합니다.
-  현재 Mac 프로토타입은 기존 계정을 서버 비공개 파일에서 읽고 API 코드에서는 구독만 수행합니다. 별도 구독 전용 ACL 생성/검증은 아직 하지 않았습니다.
-- 정적 사이트/숨긴 버튼/공개 lab.html URL은 권한 경계가 아닙니다. 실습의 쓰기는 사용자가 본인 계정으로 직접 인증한 경우에만 가능합니다. 실습 계정을 공개하거나 저장하지 마세요.
-- 공개 API는 원시 센서/기기 자격증명 대신 장비 상태와 관측 시각만 노출합니다. 세부 사항: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+### 실제 사용 순서
 
-## 파일 구조
+1. 센서는 허가된 건조기 외부에 절연·고정합니다. 전원을 끈 상태에서 MPU6050을 **3.3V / GND / SDA GPIO8 / SCL GPIO9**에 연결하고, 기기 내부·고온부·통풍구에는 손대지 않습니다.
+2. 최초 1회 USB로 펌웨어와 지원 파일을 설치합니다. 설치 명령과 비공개 설정 방법은 [`docs/BUILD_AND_RUN.md`](docs/BUILD_AND_RUN.md)를 참고합니다.
+3. PC에서 `esp32/wifi_control.py`를 실행해 BLE로 Wi-Fi를 설정합니다. 메뉴 2에서 연결하고 **기본 또는 예비로 저장**합니다. 아이폰 핫스팟은 ‘호환성 최대화’를 켜고 보드 가까이에 둡니다.
+4. 연결·저장 성공을 확인한 뒤 전원 케이블을 보조배터리로 옮깁니다. 재부팅 시 기본 → 예비 순으로 자동 연결하므로 연결과 최초 판정까지 약 1분이 걸릴 수 있습니다.
+5. **Mac의 MQTT 수신/API 서버·인터넷·HTTPS 터널은 계속 실행**합니다. 보드가 보조배터리를 쓰더라도 현재 배포의 웹 중계 서버는 Mac이므로 Mac을 잠재우면 안 됩니다.
+6. 웹의 실제 모드에서 `LIVE`와 상태를 확인합니다. 최초에는 `Checking status`가 표시될 수 있습니다. `In motion`은 작동 중, `At rest`는 작동 중 아님입니다.
 
-- `index.html`, `app/`: 모바일 UI, 순수 상태 계약(`state.mjs`), 독립 시뮬레이션, 읽기 전용 실제 데이터 어댑터, 3D 뷰어.
-- `app/display.mjs`: 계약 상태 5종 → 화면 상태 3종 변환, 신뢰도·시각 문구 (순수 함수). `app/room.mjs`: 5층 세탁실 벽면 배치와 대상 건조기.
-- `app-config.json`: 비밀 없는 실제 API URL 설정.
-- `lab.html`, `led-remote.mjs`, `controller.html`: 기존 실습 페이지/모듈.
-- `dryer.glb`: 실습 페이지가 쓰는 기존 모델. `assets/laundry-room.glb`: DormDry 3D 세탁실 스캔(텍스처 4096px). `assets/target-dryer-front.jpg`: 대상 건조기 정면 사진. `tools/room_glb.mjs`: 스캔 텍스처 교체 스크립트.
-- `gateway/server.py`, `gateway/classifier.py`: MQTT 서버 구독/정제 API와 독립 진동 판별 인터페이스.
-- `tests/`, `test-led.mjs`, `gateway/test_gateway.py`: 기존 회귀/신규 상태/보안/모바일/3D 테스트.
+> 공개 웹을 보는 사람은 MQTT 비밀번호가 필요 없습니다. 재설치자는 별도의 비공개 연결 설정이 필요하며, 비밀번호·Wi-Fi 프로필·생성된 설치 파일은 Git에 포함하지 않습니다.
 
-## 설치 전 진동 신호 분석 도구
+## 04. 시스템 구조
 
-`tools/run_vibration_demo.command` 또는 `python3 tools/vibration_monitor.py --demo --seconds 30 --open`으로
-원본 XYZ·합성 가속도·방향 독립 1차원 진동·RMS를 로컬에서 확인할 수 있습니다.
-실제 MQTT 구독·기존 CSV 재생·정지 노이즈 프로필을 지원하며 원본과 처리값을 함께 저장합니다.
-이는 작동 상태 판별기가 아닌 독립 신호 처리 단계입니다. 실습/공개 앱/API에는 자동 적용하지 않습니다.
-사용법·백엔드 인수인계·미검증 항목은 [docs/VIBRATION_PIPELINE.md](docs/VIBRATION_PIPELINE.md)를 참고하세요.
-
-## 로컬 실행과 테스트
-
-정적 페이지는 빌드 없이 실행됩니다.
-
-```bash
-python3 -m http.server 8766 --bind 127.0.0.1
-# DormDry: http://127.0.0.1:8766/
-# 실습: http://127.0.0.1:8766/lab.html
+```text
+MPU6050 ─I²C→ ESP32-S3 ─Wi-Fi/핫스팟, MQTT/TLS 8883→ EMQX
+                  ↑ 보조배터리                         ↓ 구독
+                                             Mac Python API
+                                                     ↓ HTTPS 터널
+                                      GitHub Pages 웹 / Three.js 3D
 ```
 
-테스트 의존성은 개발 전용입니다. 실제 페이지는 npm 없이 GitHub Pages에서 실행됩니다.
+현재 보조배터리 모드는 **보드가 직접 MQTT를 발행**합니다. `usb_main.py`와 `usb_mqtt_bridge.py`는 Wi-Fi가 불안정할 때 사용했던 대안이며 현재 기본 경로가 아닙니다.
 
-```bash
-npm ci
-npm test
-npm run test:gateway
-npx playwright install chromium
-npm run test:browser
-```
+### 파일별 역할
 
-브라우저 다운로드가 어려운 환경에서는 설치된 호환 Chromium 경로를
-`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 환경변수로 지정할 수 있습니다.
-3D 테스트는 동일 버전 Three.js 0.180.0을 로컬 dev dependency로 대체 공급하며 실제 WebGL/GLB를 렌더링합니다.
-실습 회귀 테스트는 가짜 MQTT를 사용해 실제 발행/보드 접근을 하지 않습니다.
+| 파일 | 역할 |
+|---|---|
+| `esp32/main.py` | 실제 MicroPython 전체 진입점. 부팅·BLE 설정·Wi-Fi 자동 연결·센서/MQTT 태스크 실행 |
+| `esp32/wifi_reconnect.py` | 기본/예비 Wi-Fi 저장, 재부팅 자동 연결, 연결 실패 재시도 |
+| `esp32/mqtt_telemetry.py` | MPU6050 목표 50Hz 수집, JSON 배치, 인증서 검증 TLS, QoS 1 전송·연결 상태 |
+| `esp32/led_control.py` | GPIO48 NeoPixel RGB 명령 처리 및 오래된 명령 방지 |
+| `esp32/wifi_control.py`, `prepare_install.py` | **PC용** BLE 설정 도구와 지원 파일 설치 코드 생성기 |
+| `esp32/usb_main.py`, `usb_telemetry.py`, `usb_mqtt_bridge.py` | 선택적 USB 전송 대안. 보드 → USB → Mac → MQTT |
+| `esp32/mqtt_monitor.py`, `pose_bridge.py`, `dashboard.html` | 보존한 이전 실습의 수신·자세 변환·그래프 도구 |
+| `index.html`, `app/main.mjs`, `app/styles.css` | 웹 진입점, DOM/모드 연결, 스타일 |
+| `app/real-source.mjs`, `state.mjs`, `display.mjs` | 읽기 전용 API 조회, 데이터 검증·시각 만료, 화면 상태 변환 |
+| `app/viewer.mjs`, `room.mjs`, `target-dryer.mjs`, `gap-fill.mjs` | Three.js 공간, 스캔 모델, 대상 표시와 빈 공간 보정 |
+| `app/simulation.mjs` | 실제 데이터와 분리된 시뮬레이션 |
+| `gateway/run.py`, `runtime_config.py`, `server.py` | MQTT 구독, 비공개 실행 설정, 장치/부팅 세션 검증, GET 전용 상태 API |
+| `gateway/vibration.py`, `prototype_classifier.py` | 축별 필터·RMS·품질 검사와 프로토타입 상태 판정 |
+| `gateway/local_service.py`, `app-config.json` | Mac API/터널 관리, 공개 API 주소 설정 |
+| `profiles/dryer-1.prototype.json` | 현재 한 대의 설치 조건에서 얻은 판정 임계값·필터 설정 |
+| `tools/prototype_replay.py`, `vibration_monitor.py` | 측정 데이터 분석·재생 검증 도구 |
+| `tests/`, `gateway/test_*.py`, `esp32/test_*.py` | 웹·API·펌웨어 로직·호스트 도구의 자동 테스트 |
 
-## 배포·후속 작업
+### MQTT 토픽과 API
 
-- Pages 배포는 기존과 같이 **main 브랜치 루트**입니다. 기존 루트 URL은 유지하고 lab.html만 추가합니다.
-- 계획: [docs/DORMDRY_PLAN.md](docs/DORMDRY_PLAN.md).
-- 검증 결과/미검증 항목: [docs/VALIDATION.md](docs/VALIDATION.md).
-- 실제 API 연결: [gateway/README.md](gateway/README.md).
-- 기본 판별기는 unknown-only이며 오늘 건조기용 `PrototypeClassifier`는 프로필·설치 ID 옵션으로 활성화합니다. 새 부착 조건에서는 기준을 다시 확인합니다.
-- 이번 작업에서는 손상 의심 보드의 전원/USB/펌웨어/실제 하드웨어 테스트를 수행하지 않습니다.
+대상 물리 장치 ID는 `e072a1e79cd0`, 웹의 논리 ID는 `dryer-1`입니다.
+
+| 토픽 | 용도 |
+|---|---|
+| `esp32/e072a1e79cd0/telemetry` | 실제 가속도·자이로·온도 배치, QoS 1 |
+| `esp32/e072a1e79cd0/status` | 연결·센서 상태, retained / Last Will |
+| `esp32/e072a1e79cd0/led/set` | 이전 실습용 RGB 명령. DormDry 실제 모드에서는 발행하지 않음 |
+| `khu/pcomp/dryer/pose` | 이전 `lab.html`의 자세 시각화용 별도 토픽 |
+
+웹은 MQTT에 직접 접속하거나 명령을 발행하지 않고 HTTPS `GET /api/status`만 조회합니다. API는 장치별 상태와 실제 수신 시각 등을 제공하며 원본 센서값·비밀번호·부팅 ID는 공개하지 않습니다. MQTT 상세는 [`docs/BUILD_AND_RUN.md`](docs/BUILD_AND_RUN.md)를 참고합니다.
+
+### 상태 판정 기준
+
+생성형 AI가 상태를 추론하는 방식이 아니라, 실측 데이터에 맞춘 **RMS 임계값·히스테리시스 규칙**입니다.
+
+- 각 가속도 축에 **0.5Hz 하이패스 → 15Hz 로우패스**를 먼저 적용하고, 합성 진동의 **2초 RMS**를 약 1초마다 평가합니다.
+- RMS **≥ 0.0098686g가 5초 지속**하면 작동 중, **≤ 0.0063513g가 8초 지속**하면 작동 중 아님입니다. 두 임계값 사이에서는 기존 판정을 유지합니다.
+- 초기 정착·과도한 흔들림·클리핑·샘플 공백을 품질 검사합니다. 짧은 품질 공백은 최근 확정 상태를 **최대 15초** 유지하되 연속 확인 증거는 초기화하며, 반대 데이터 조각으로 이전 상태를 무기한 연장하지 않습니다.
+- 근거가 계속 부족하면 `unknown`, 실제 연결 단절 또는 **30초 초과 미수신**이면 `offline`으로 처리합니다. 웹에서는 둘 다 확인 불가이며, 신선한 데이터의 최초 판정 대기는 `Checking status`로 구분합니다.
+- API의 `available`은 내부 호환 이름이며 **작동 중 아님**만 의미합니다. 상세: [`docs/PROTOTYPE.md`](docs/PROTOTYPE.md), [`docs/VIBRATION_PIPELINE.md`](docs/VIBRATION_PIPELINE.md).
+
+### 3D 모델·이미지 출처
+
+- **세탁실:** 사용자가 Scaniverse로 만든 `서천동.glb` 기반. [`tools/room_glb.mjs`](tools/room_glb.mjs)로 텍스처를 경량화한 [`assets/laundry-room.glb`](assets/laundry-room.glb)를 사용합니다.
+- **대상 건조기:** 제공된 정면 이미지 `Front-Facing LG Dryer with Payment Reader.png`를 크롭한 [`assets/target-dryer-front.jpg`](assets/target-dryer-front.jpg)와 `app/target-dryer.mjs`의 코드 생성 박스를 사용합니다. 실제 3D 진동 변위를 재현하는 것은 아닙니다.
+- **이전 실습 모델:** `dryer.glb`는 초기 저장소부터 있던 실습 파일로 `lab.html`에 보존했습니다. 현재 DormDry의 스캔 공간에는 사용하지 않습니다. 상세 출처·변환 기록: [`docs/MODEL_SOURCES.md`](docs/MODEL_SOURCES.md).
+
+## 05. 알려진 한계
+
+현재 임계값은 **측정한 건조기 한 대·부착 조건**에 한정되며 다른 기기·재부착에는 재측정이 필요합니다. 남은 시간·빨래 유무·전체 기기 정확도는 제공하지 않습니다.<br>
+Wi-Fi/핫스팟 품질에 따라 재접속·판정 대기가 생길 수 있고, Mac 서버·임시 HTTPS 주소에 의존하므로 상시 무인 서비스는 아닙니다.<br>
+**[짝 피드백 입력 필요]** 실제 받은 의견을 확인한 뒤 ‘반영한 내용 / 미반영한 내용과 이유’를 1~2문장으로 기록합니다. 사용자 요청을 임의로 짝 피드백이라고 기재하지 않습니다.
+
+## 06. 생성형 AI 사용 내역
+
+**ChatGPT(Pi 코딩 에이전트)**로 펌웨어·MQTT·필터/판별기·API·테스트 작성과 오류 분석을 보조받고, 실제 센서 수신과 테스트 결과로 구현을 확인했습니다.<br>
+**Claude Code**로 웹 UI·Three.js 공간/대상 표시·반응형 화면을 구현하고 사용자 피드백을 반영했습니다.<br>
+**Meshy AI** 모델은 초기 시도 후 최종본에서 제외했으며, 최종 3D는 Scaniverse 스캔과 제공 이미지를 코드로 구성했습니다.
