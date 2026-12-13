@@ -178,7 +178,7 @@ def make_mqtt(collector,args):
         raise ValueError('Provide server-only MQTT_USERNAME/MQTT_PASSWORD or private --config and --username')
     client=mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,client_id='vibration-reader-'+uuid.uuid4().hex[:12])
     client.username_pw_set(username,password)
-    ca=args.ca or ROOT.parent/'esp32-ble-wifi/emqx-ca.der'
+    ca=args.ca or ROOT/'esp32/emqx-ca.der'
     context=ssl.create_default_context(cadata=ca.read_bytes()) if ca.is_file() else ssl.create_default_context()
     context.minimum_version=ssl.TLSVersion.TLSv1_2
     client.tls_set_context(context);client.reconnect_delay_set(1,30);client.connect_timeout=5

@@ -29,24 +29,24 @@ CORS는 인증 장치가 아닙니다. 사이트와 이 상태 API는 URL을 아
 
 ## 실행과 종료
 
-프로젝트 루트에서 사용하는 Python은 paho-mqtt가 설치된 ../esp32-ble-wifi/.venv/bin/python입니다.
+프로젝트 루트의 `.venv/bin/python`을 사용합니다. 환경 준비는 [빌드·설치·실행](BUILD_AND_RUN.md)을 참고합니다.
 
 상태:
 
 ```bash
-../esp32-ble-wifi/.venv/bin/python gateway/local_service.py status
+.venv/bin/python gateway/local_service.py status
 ```
 
 종료:
 
 ```bash
-../esp32-ble-wifi/.venv/bin/python gateway/local_service.py stop
+.venv/bin/python gateway/local_service.py stop
 ```
 
 다시 시작 (YOUR_MQTT_USER 교체, 비밀번호는 명령행에 입력하지 않음):
 
 ```bash
-../esp32-ble-wifi/.venv/bin/python gateway/local_service.py start --config ../esp32-ble-wifi/device_config.json --username YOUR_MQTT_USER --ca ../esp32-ble-wifi/emqx-ca.der --experimental-profile recordings/prototype/20261211-usb/prototype-profile.json --installation dryer-prototype-20261211-usb
+.venv/bin/python gateway/local_service.py start --config esp32/device_config.json --username YOUR_MQTT_USER --ca esp32/emqx-ca.der --experimental-profile profiles/dryer-1.prototype.json --installation dryer-prototype-20261211-usb
 ```
 
 부착 조건을 확인하지 않은 상태에서는 두 prototype 옵션을 생략해 unknown-only로 실행합니다.

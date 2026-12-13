@@ -34,7 +34,7 @@
 저장소 루트에서, YOUR_MQTT_USER를 실제 서버 계정으로 바꿔 실행합니다.
 
 ```bash
-../esp32-ble-wifi/.venv/bin/python gateway/run.py --config ../esp32-ble-wifi/device_config.json --username YOUR_MQTT_USER --device e072a1e79cd0 --ca ../esp32-ble-wifi/emqx-ca.der --port 8787
+.venv/bin/python gateway/run.py --config esp32/device_config.json --username YOUR_MQTT_USER --device e072a1e79cd0 --ca esp32/emqx-ca.der --port 8787
 ```
 
 - 로컬 확인: http://127.0.0.1:8787/api/status

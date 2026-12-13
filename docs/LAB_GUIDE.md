@@ -15,7 +15,7 @@ ESP32-S3 Super Mini의 GPIO48 NeoPixel에 회전각에 따른 RGB LED 펄스를 
 ## 로컬 확인
 
 ```bash
-cd /Users/sy/mqtt-dryer
+cd mqtt-dryer
 python3 -m http.server 8766 --bind 127.0.0.1
 ```
 
@@ -24,7 +24,7 @@ http://127.0.0.1:8766/lab.html 를 열고:
 1. 보드 Wi-Fi 연결 / EMQX 배포 Running 확인.
 2. ① 브로커: 클라우드 선택. 기본 주소 `wss://k2f27fd8.ala.asia-southeast1.emqxsl.com:8084/mqtt`, 사용자 `tkfk_mqtt`, MQTT 비밀번호 입력.
 3. ② ID `dryer` → 연결하고 구독.
-4. ④ ESP32 기기 ID `e072a1e6e010`, `RGB 명령 준비됨` 확인 (새 RGB 펌웨어 설치 필요).
+4. ④ ESP32 기기 ID를 현재 보드 `e072a1e79cd0`으로 입력하고 `RGB 명령 준비됨`을 확인합니다.
 5. 제어 모드를 `웹에서 직접 조작 (LED)`로 바꾸고 **rx/ry/rz 회전 슬라이더** 조작.
 6. rx=180°만 설정하면 빨강, ry=180°만 설정하면 초록, rz=180°만 설정하면 파랑.
    여러 축은 혼합색. 색 테스트 버튼도 해당 자세로 모델을 회전시킵니다.
@@ -46,8 +46,8 @@ pose 토픽에 다시 발행하지 않습니다. 웹 직접 조작 → LED에는
 
 ## MQTT 계약
 
-- 보드 상태 구독: `esp32/e072a1e6e010/status` (retained; 상태 최대 15초 주기).
-- LED 명령 발행: `esp32/e072a1e6e010/led/set` (QoS0, retain=false).
+- 보드 상태 구독: `esp32/e072a1e79cd0/status` (retained; 상태 최대 15초 주기).
+- LED 명령 발행: `esp32/e072a1e79cd0/led/set` (QoS0, retain=false).
 - 명령 예: `{"cmd":"pulse","boot_id":"현재 status의 boot_id","t":UNIX밀리초,"ttl_ms":600,"rgb":[24,0,0]}`.
 - rgb는 정수 3개의 배열이며 각 값 0~24. 누락/범위 초과/실수/bool은 보드에서 거부하며 기존 TTL도 연장하지 않음.
 - `status.led.rgb_max=24`인 펌웨어에서만 웹이 명령 준비 상태로 전환.
@@ -64,11 +64,9 @@ pose 토픽에 다시 발행하지 않습니다. 웹 직접 조작 → LED에는
 
 ## 펌웨어
 
-`/Users/sy/esp32-ble-wifi/`의 `wifi-mqtt-rgb-1` 펌웨어와
-`mqtt_telemetry.py`, `led_control.py`, 기존 CA/설정 파일이 필요합니다.
-`prepare_install.py`가 LED 모듈까지 설치하도록 갱신되어 있습니다.
-변경 전 펌웨어 백업: `/Users/sy/esp32-ble-wifi/backups/pre-led/`.
-녹색 단색에서 RGB로 바꾸기 전 파일: `/Users/sy/esp32-ble-wifi/backups/pre-rgb/`.
+현재 펌웨어 전체는 이 저장소의 [`esp32/main.py`](../esp32/main.py) (`wifi-mqtt-rgb-auto-2`)입니다.
+지원 모듈 `mqtt_telemetry.py`, `led_control.py`, `wifi_reconnect.py`와 공개 CA도 `esp32/`에 포함돼 있습니다.
+설치는 [`docs/BUILD_AND_RUN.md`](BUILD_AND_RUN.md)를 참고합니다. 실제 비밀번호는 비공개 설정으로 별도 준비합니다.
 
 ## 검증과 배포
 

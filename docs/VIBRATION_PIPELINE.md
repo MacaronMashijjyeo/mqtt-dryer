@@ -65,10 +65,10 @@ HTML을 열면 ‘저장된 분석 스냅샷’으로 표시되며 현재 실측
 프로세스 인자에 비밀번호를 넣는 옵션은 없습니다. 기존 로컬 비밀번호 파일을 쓰려면:
 
 ```bash
-../esp32-ble-wifi/.venv/bin/python tools/vibration_monitor.py --mqtt --config ../esp32-ble-wifi/device_config.json --username YOUR_MQTT_USER --device e072a1e79cd0 --label sensor_rest --seconds 15 --calibrate-noise --open
+.venv/bin/python tools/vibration_monitor.py --mqtt --config esp32/device_config.json --username YOUR_MQTT_USER --device e072a1e79cd0 --label sensor_rest --seconds 15 --calibrate-noise --open
 ```
 
-YOUR_MQTT_USER를 본인의 사용자명으로 바꿉니다. 설정 파일은 이 저장소/제출 ZIP/브라우저에 복사하지 않습니다.
+YOUR_MQTT_USER를 본인의 사용자명으로 바꿉니다. 비공개 설정 파일은 Git 추적/제출 ZIP/브라우저에 포함하지 않습니다.
 config 파일에는 mqtt_password가 필요하며 mqtt_username은 선택입니다.
 또는 환경변수만 쓰고 --config/--username을 생략할 수 있습니다.
 TLS CA는 --ca로 지정하거나 기존 형제 프로젝트 emqx-ca.der/OS 신뢰 저장소를 사용합니다. 인증서 검증을 끄지 않습니다.
