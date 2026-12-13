@@ -31,6 +31,11 @@
 | 실제 커밋 이력 | https://github.com/MacaronMashijjyeo/mqtt-dryer/commits/main/ |
 | 이전 양방향 통신 실습 | https://macaronmashijjyeo.github.io/mqtt-dryer/lab.html |
 
+### 시연 영상
+
+- [시연 영상 1](https://youtu.be/Ism0D9oq0Vs?si=fh0ZLLa3B0fUiu7t)
+- [시연 영상 2](https://youtu.be/gB_hwV7blHU?si=EI_vOd8VH5rfs4XY)
+
 ### 센서 부착 사진
 
 ![실제 건조기 외부에 부착한 MPU6050·ESP32와 보조배터리](docs/images/sensor-installation.jpg)
